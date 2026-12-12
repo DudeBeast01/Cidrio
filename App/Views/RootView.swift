@@ -2,19 +2,22 @@ import SwiftUI
 import JackdawKit
 
 struct RootView: View {
-    @Environment(PlayerStore.self) private var player
     @State private var showNowPlaying = false
+    @State private var showDevices = false
 
     var body: some View {
         TabView {
             Tab("Home", systemImage: "house.fill") {
                 HomeView()
             }
-            Tab("Library", systemImage: "books.vertical.fill") {
-                LibraryView()
+            Tab("New", systemImage: "square.grid.2x2.fill") {
+                NewView()
             }
-            Tab("Devices", systemImage: "desktopcomputer") {
-                DevicesView()
+            Tab("Radio", systemImage: "dot.radiowaves.left.and.right") {
+                RadioView()
+            }
+            Tab("Library", systemImage: "music.note.list") {
+                LibraryView()
             }
             Tab("Search", systemImage: "magnifyingglass", role: .search) {
                 SearchView()
@@ -22,10 +25,26 @@ struct RootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
-            MiniPlayer { showNowPlaying = true }
+            HStack(spacing: 6) {
+                MiniPlayer { showNowPlaying = true }
+                Button {
+                    showDevices = true
+                } label: {
+                    Image(systemName: "desktopcomputer")
+                        .font(.headline)
+                        .frame(width: 38, height: 38)
+                }
+                .buttonStyle(.plain)
+                .glassCircle(interactive: true)
+                .padding(.trailing, 12)
+                .accessibilityLabel("Devices")
+            }
         }
         .sheet(isPresented: $showNowPlaying) {
             NowPlayingView()
+        }
+        .sheet(isPresented: $showDevices) {
+            DevicesView()
         }
     }
 }
@@ -80,7 +99,7 @@ struct NotConnectedView: View {
             } else if player.link == .connecting {
                 Text("Connecting to your computer…")
             } else {
-                Text("Open the Devices tab to pair with Cider on your computer.")
+                Text("Open Devices, next to the mini player, to pair with Cider on your computer.")
             }
         }
     }

@@ -43,6 +43,10 @@ so `AMAPIDecoding` unwraps `{data:[…]}` and `{data:{data:[…]}}`. Used for
 storefront, recently played, recommendations, library, search and lyrics
 (`syllable-lyrics`, falling back to `lyrics`, TTML in `attributes.ttml`).
 
+New and Radio use `/v1/catalog/{storefront}/new-releases`, `/v1/catalog/{storefront}/charts`
+(`ChartsParser`) and `/v1/catalog/{storefront}/stations`. **Assumed:** these catalog
+paths pass through `run-v3`; if one isn't available the tab just shows its empty state.
+
 ## Pairing: what is NOT known
 
 - The payload inside Cider's pairing QR code isn't publicly documented. Jackdaw's

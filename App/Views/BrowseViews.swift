@@ -69,6 +69,100 @@ struct ShelfView: View {
     }
 }
 
+// MARK: - New
+
+/// The New tab: new releases and charts, like Apple Music's New.
+struct NewView: View {
+    @Environment(PlayerStore.self) private var player
+    @State private var shelves: [Shelf] = []
+    @State private var isLoading = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if !player.isConnected {
+                    NotConnectedView()
+                } else if shelves.isEmpty {
+                    if isLoading {
+                        ProgressView()
+                    } else {
+                        ContentUnavailableView(
+                            "Nothing New",
+                            systemImage: "square.grid.2x2",
+                            description: Text("Cider didn't return new releases or charts. Pull down to refresh.")
+                        )
+                    }
+                } else {
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 28) {
+                            ForEach(shelves) { shelf in
+                                ShelfView(shelf: shelf)
+                            }
+                        }
+                        .padding(.vertical)
+                    }
+                }
+            }
+            .navigationTitle("New")
+            .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
+            .task(id: player.isConnected) { await load() }
+            .refreshable { await load() }
+        }
+    }
+
+    private func load() async {
+        guard player.isConnected, let music = player.music else { return }
+        isLoading = true
+        shelves = await music.newShelves()
+        isLoading = false
+    }
+}
+
+// MARK: - Radio
+
+/// The Radio tab: Apple Music radio stations from the catalog.
+struct RadioView: View {
+    @Environment(PlayerStore.self) private var player
+    @State private var stations: [AMResource] = []
+    @State private var isLoading = false
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if !player.isConnected {
+                    NotConnectedView()
+                } else if stations.isEmpty {
+                    if isLoading {
+                        ProgressView()
+                    } else {
+                        ContentUnavailableView(
+                            "No Stations",
+                            systemImage: "dot.radiowaves.left.and.right",
+                            description: Text("Cider didn't return any radio stations. Pull down to refresh.")
+                        )
+                    }
+                } else {
+                    ScrollView {
+                        ShelfView(shelf: Shelf(id: "stations", title: "Stations", items: stations))
+                            .padding(.vertical)
+                    }
+                }
+            }
+            .navigationTitle("Radio")
+            .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
+            .task(id: player.isConnected) { await load() }
+            .refreshable { await load() }
+        }
+    }
+
+    private func load() async {
+        guard player.isConnected, let music = player.music else { return }
+        isLoading = true
+        stations = await music.radioStations()
+        isLoading = false
+    }
+}
+
 // MARK: - Library
 
 /// The Library tab, organised like Apple Music's: Pinned and Recently Added
