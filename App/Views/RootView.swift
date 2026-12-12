@@ -3,7 +3,6 @@ import JackdawKit
 
 struct RootView: View {
     @State private var showNowPlaying = false
-    @State private var showDevices = false
 
     var body: some View {
         TabView {
@@ -25,26 +24,10 @@ struct RootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
-            HStack(spacing: 6) {
-                MiniPlayer { showNowPlaying = true }
-                Button {
-                    showDevices = true
-                } label: {
-                    Image(systemName: "desktopcomputer")
-                        .font(.headline)
-                        .frame(width: 38, height: 38)
-                }
-                .buttonStyle(.plain)
-                .glassCircle(interactive: true)
-                .padding(.trailing, 12)
-                .accessibilityLabel("Devices")
-            }
+            MiniPlayer { showNowPlaying = true }
         }
         .sheet(isPresented: $showNowPlaying) {
             NowPlayingView()
-        }
-        .sheet(isPresented: $showDevices) {
-            DevicesView()
         }
     }
 }
@@ -99,7 +82,7 @@ struct NotConnectedView: View {
             } else if player.link == .connecting {
                 Text("Connecting to your computer…")
             } else {
-                Text("Open Devices, next to the mini player, to pair with Cider on your computer.")
+                Text("Tap the computer icon at the top left to pair with Cider on your computer.")
             }
         }
     }

@@ -424,3 +424,34 @@ struct QRScannerView: UIViewControllerRepresentable {
         }
     }
 }
+
+// MARK: - Toolbar access
+
+/// The computer icon at the top left of the main screens. Opens the Devices
+/// sheet.
+struct DevicesButton: View {
+    @State private var showDevices = false
+
+    var body: some View {
+        Button {
+            showDevices = true
+        } label: {
+            Image(systemName: "desktopcomputer")
+        }
+        .accessibilityLabel("Devices")
+        .sheet(isPresented: $showDevices) {
+            DevicesView()
+        }
+    }
+}
+
+extension View {
+    /// Puts the Devices button in the top-left toolbar slot.
+    func devicesToolbar() -> some View {
+        toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                DevicesButton()
+            }
+        }
+    }
+}

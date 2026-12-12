@@ -35,6 +35,7 @@ struct HomeView: View {
                 }
             }
             .navigationTitle("Home")
+            .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .task(id: player.isConnected) { await load() }
             .refreshable { await load() }
@@ -104,6 +105,7 @@ struct NewView: View {
                 }
             }
             .navigationTitle("New")
+            .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .task(id: player.isConnected) { await load() }
             .refreshable { await load() }
@@ -149,6 +151,7 @@ struct RadioView: View {
                 }
             }
             .navigationTitle("Radio")
+            .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .task(id: player.isConnected) { await load() }
             .refreshable { await load() }
@@ -200,6 +203,7 @@ struct LibraryView: View {
                 }
             }
             .navigationTitle("Library")
+            .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .navigationDestination(for: LibrarySection.self) { LibrarySectionView(section: $0) }
             .task(id: player.isConnected) { await loadRecentlyAdded() }

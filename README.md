@@ -15,7 +15,7 @@ A native iPhone remote for [Cider](https://cider.sh). It finds Cider on your Wi-
 - **Queue.** See what's next, drag to reorder, swipe to remove.
 - **Browse.** Home (recently played, recommendations, recently added), New (new releases and charts), Radio (stations), Library (pinned albums, recently added, playlists, artists, albums, songs, each with search and sorting), and catalog Search, all through Cider's own Apple Music sign-in. Long-press for Play Next / Play Later.
 - **Shortcuts.** Play/Pause, Next and Previous actions for Siri and the Shortcuts app.
-- **Real Liquid Glass.** Tab bar with a mini player and a devices button, glass controls and buttons using the iOS 26 APIs.
+- **Real Liquid Glass.** Tab bar with a mini player, a devices button at the top left of each main screen, and glass controls and buttons using the iOS 26 APIs.
 
 Not done yet: Live Activities, Control Center controls and lock-screen controls (these need a widget extension and background strategy; see Roadmap).
 
