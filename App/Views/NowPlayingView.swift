@@ -214,6 +214,10 @@ struct VolumeRow: View {
 struct LyricsView: View {
     @Environment(PlayerStore.self) private var player
     @State private var activeIndex: Int?
+    /// False while the person scrolls the lyrics by hand. Playback stops
+    /// pulling the list until they've been idle for a moment.
+    @State private var followsPlayback = true
+    @State private var resumeTask: Task<Void, Never>?
     private let timer = Timer.publish(every: 0.12, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -236,58 +240,125 @@ struct LyricsView: View {
     private func lines(_ lyrics: Lyrics) -> some View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 26) {
                     ForEach(lyrics.lines) { line in
-                        LyricLineView(line: line, isActive: !lyrics.isTimed || line.id == activeIndex)
+                        LyricLineView(line: line, distance: distance(from: line, in: lyrics))
                             .id(line.id)
                             .onTapGesture {
-                                if lyrics.isTimed { player.seek(to: line.begin) }
+                                guard lyrics.isTimed else { return }
+                                player.seek(to: line.begin)
+                                scroll(proxy, to: line.id)
                             }
                     }
                 }
-                .padding(.vertical, 80)
+                .padding(.vertical, 100)
             }
+            .mask(fade)
             .onReceive(timer) { _ in
                 guard lyrics.isTimed else { return }
                 let next = lyrics.currentLineIndex(at: player.position(at: Date()))
                 if next != activeIndex { activeIndex = next }
             }
-            .onChange(of: activeIndex) { _, newValue in
-                guard let newValue else { return }
-                withAnimation(.smooth) { proxy.scrollTo(newValue, anchor: .center) }
+            .onChange(of: activeIndex) { _, index in
+                guard followsPlayback, let index else { return }
+                scroll(proxy, to: index)
+            }
+            .onChange(of: followsPlayback) { _, follows in
+                guard follows, let activeIndex else { return }
+                scroll(proxy, to: activeIndex)
+            }
+            .onChange(of: lyrics) { _, newLyrics in
+                activeIndex = newLyrics.currentLineIndex(at: player.position(at: Date()))
+                if let activeIndex { proxy.scrollTo(activeIndex, anchor: .center) }
+            }
+            .onAppear {
+                guard lyrics.isTimed else { return }
+                activeIndex = lyrics.currentLineIndex(at: player.position(at: Date()))
+                if let activeIndex { proxy.scrollTo(activeIndex, anchor: .center) }
+            }
+            .onDisappear { resumeTask?.cancel() }
+            .onScrollPhaseChange { _, phase in
+                switch phase {
+                case .tracking, .interacting, .decelerating:
+                    followsPlayback = false
+                    resumeTask?.cancel()
+                case .idle:
+                    guard !followsPlayback else { break }
+                    resumeTask?.cancel()
+                    resumeTask = Task {
+                        try? await Task.sleep(for: .seconds(2.5))
+                        guard !Task.isCancelled else { return }
+                        followsPlayback = true
+                    }
+                default:
+                    break
+                }
             }
         }
+    }
+
+    /// How many lines `line` sits from the one being sung (0 = active).
+    /// Before the first line starts, line 0 counts as "next".
+    private func distance(from line: LyricLine, in lyrics: Lyrics) -> Int {
+        guard lyrics.isTimed else { return 0 }
+        return abs(line.id - (activeIndex ?? -1))
+    }
+
+    private func scroll(_ proxy: ScrollViewProxy, to id: Int) {
+        withAnimation(.spring(response: 0.55, dampingFraction: 0.88)) {
+            proxy.scrollTo(id, anchor: .center)
+        }
+    }
+
+    private var fade: some View {
+        LinearGradient(
+            stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .black, location: 0.14),
+                .init(color: .black, location: 0.82),
+                .init(color: .clear, location: 1),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
     }
 }
 
 struct LyricLineView: View {
     @Environment(PlayerStore.self) private var player
     let line: LyricLine
-    let isActive: Bool
+    /// 0 for the line being sung, 1 for the next one, and so on.
+    let distance: Int
+
+    private var isActive: Bool { distance == 0 }
+    /// Distance past the active line, used to fade the rest out.
+    private var falloff: CGFloat { CGFloat(max(0, distance - 1)) }
 
     var body: some View {
         Group {
             if isActive && !line.words.isEmpty {
-                TimelineView(.periodic(from: .now, by: 0.08)) { context in
-                    Text(highlighted(at: player.position(at: context.date)))
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
+                    Text(filled(at: player.position(at: context.date)))
                 }
             } else {
                 Text(line.text)
-                    .foregroundStyle(.white.opacity(isActive ? 1 : 0.4))
+                    .foregroundStyle(.white.opacity(isActive ? 1 : max(0.22, 0.5 - Double(falloff) * 0.07)))
             }
         }
         .font(.system(size: 30, weight: .bold))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .scaleEffect(isActive ? 1 : 0.94, anchor: .leading)
-        .blur(radius: isActive ? 0 : 1.2)
-        .animation(.smooth(duration: 0.35), value: isActive)
+        .scaleEffect(isActive ? 1 : max(0.9, 0.94 - falloff * 0.006), anchor: .leading)
+        .blur(radius: isActive ? 0 : min(3, 1 + falloff * 0.3))
+        .shadow(color: .white.opacity(isActive ? 0.16 : 0), radius: 18)
+        .animation(.smooth(duration: 0.35), value: distance)
     }
 
-    private func highlighted(at time: Double) -> AttributedString {
+    /// Word-by-word karaoke fill: each word brightens smoothly while it's sung.
+    private func filled(at time: Double) -> AttributedString {
         var result = AttributedString()
         for word in line.words {
             var part = AttributedString(word.text)
-            part.foregroundColor = time >= word.begin ? Color.white : Color.white.opacity(0.4)
+            part.foregroundColor = Color.white.opacity(0.35 + 0.65 * word.sungProgress(at: time))
             result += part
         }
         return result
