@@ -14,8 +14,9 @@ public struct LyricWord: Hashable, Sendable {
     /// How much of the word has been sung at `time`: 0 before it starts, 1
     /// once it ends, smoothly eased in between (for a karaoke-style fill).
     public func sungProgress(at time: Double) -> Double {
-        let span = max(end - begin, 0.001)
-        let raw = min(max((time - begin) / span, 0), 1)
+        // Zero-length words are either not started or done, never NaN.
+        guard end > begin else { return time >= begin ? 1 : 0 }
+        let raw = min(max((time - begin) / (end - begin), 0), 1)
         return raw * raw * (3 - 2 * raw)
     }
 }

@@ -189,7 +189,8 @@ final class LyricsTests: XCTestCase {
         XCTAssertEqual(word.sungProgress(at: 11), 0.5, accuracy: 0.001)
         XCTAssertEqual(word.sungProgress(at: 12), 1)
         XCTAssertEqual(word.sungProgress(at: 30), 1)
-        // Zero-length words don't divide by zero.
+        // Zero-length words are either not started or done, never NaN.
+        XCTAssertEqual(LyricWord(text: "x", begin: 5, end: 5).sungProgress(at: 4.9), 0)
         XCTAssertEqual(LyricWord(text: "x", begin: 5, end: 5).sungProgress(at: 5), 1)
     }
 
