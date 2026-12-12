@@ -11,9 +11,10 @@ extension AMResource {
     }
 }
 
-/// Play / Play Next / Play Later, shared by tiles and rows.
+/// Play / Play Next / Play Later and pinning, shared by tiles and rows.
 struct ResourceMenu: View {
     @Environment(PlayerStore.self) private var player
+    @Environment(PinnedAlbumsStore.self) private var pinned
     let resource: AMResource
 
     var body: some View {
@@ -26,6 +27,13 @@ struct ResourceMenu: View {
             }
             Button { player.playLater(resource) } label: {
                 Label("Play Later", systemImage: "text.line.last.and.arrowtriangle.forward")
+            }
+        }
+        if resource.kind == .album {
+            let isPinned = pinned.isPinned(resource)
+            Button { pinned.toggle(resource) } label: {
+                Label(isPinned ? "Unpin Album" : "Pin Album",
+                      systemImage: isPinned ? "pin.slash" : "pin")
             }
         }
     }

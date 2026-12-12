@@ -71,10 +71,11 @@ struct ShelfView: View {
 
 // MARK: - Library
 
-/// The Library tab, organised like Apple Music's: a Recently Added shelf
-/// followed by one row per category, each opening its own list.
+/// The Library tab, organised like Apple Music's: Pinned and Recently Added
+/// shelves followed by one row per category, each opening its own list.
 struct LibraryView: View {
     @Environment(PlayerStore.self) private var player
+    @Environment(PinnedAlbumsStore.self) private var pinned
     @State private var recentlyAdded: [AMResource] = []
 
     var body: some View {
@@ -84,18 +85,14 @@ struct LibraryView: View {
                     NotConnectedView()
                 } else {
                     List {
+                        if !pinned.albums.isEmpty {
+                            Section("Pinned") {
+                                shelf(pinned.albums.map(\.resource))
+                            }
+                        }
                         if !recentlyAdded.isEmpty {
                             Section("Recently Added") {
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    LazyHStack(alignment: .top, spacing: 14) {
-                                        ForEach(Array(recentlyAdded.enumerated()), id: \.offset) { _, item in
-                                            ResourceTile(resource: item, width: 130)
-                                        }
-                                    }
-                                }
-                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 0))
-                                .listRowBackground(Color.clear)
-                                .listRowSeparator(.hidden)
+                                shelf(recentlyAdded)
                             }
                         }
                         Section {
@@ -119,6 +116,21 @@ struct LibraryView: View {
     private func loadRecentlyAdded() async {
         guard player.isConnected, let music = player.music else { return }
         recentlyAdded = await music.recentlyAdded()
+    }
+
+    /// A horizontal row of artwork tiles, used by the Pinned and Recently
+    /// Added shelves.
+    private func shelf(_ items: [AMResource]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: 14) {
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    ResourceTile(resource: item, width: 130)
+                }
+            }
+        }
+        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 0))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
     }
 }
 
