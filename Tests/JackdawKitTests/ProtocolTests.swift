@@ -183,6 +183,16 @@ final class LyricsTests: XCTestCase {
         XCTAssertNil(lyrics?.currentLineIndex(at: 0))
     }
 
+    func testWordProgress() {
+        let word = LyricWord(text: "Hi", begin: 10, end: 12)
+        XCTAssertEqual(word.sungProgress(at: 9), 0)
+        XCTAssertEqual(word.sungProgress(at: 11), 0.5, accuracy: 0.001)
+        XCTAssertEqual(word.sungProgress(at: 12), 1)
+        XCTAssertEqual(word.sungProgress(at: 30), 1)
+        // Zero-length words don't divide by zero.
+        XCTAssertEqual(LyricWord(text: "x", begin: 5, end: 5).sungProgress(at: 5), 1)
+    }
+
     func testWordSyncedWithBackgroundVocalsSkipped() {
         let ttml = #"""
         <tt xmlns:ttm="x"><body><div><p begin="0:01.000" end="0:03.000"><span begin="0:01.000" end="0:01.500">Hello</span> <span begin="0:01.500" end="0:02.000">world</span><span ttm:role="x-bg"><span begin="0:02.000" end="0:02.500">(ooh)</span></span></p></div></body></tt>
