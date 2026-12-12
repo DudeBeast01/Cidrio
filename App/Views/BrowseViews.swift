@@ -71,17 +71,11 @@ struct ShelfView: View {
 
 // MARK: - Library
 
+/// The Library tab, organised like Apple Music's: a Recently Added shelf
+/// followed by one row per category, each opening its own list.
 struct LibraryView: View {
     @Environment(PlayerStore.self) private var player
-    @State private var section: LibrarySection = .playlists
-    @State private var items: [AMResource] = []
-    @State private var isLoading = false
-    @State private var failure: String?
-
-    private struct Request: Equatable {
-        var section: LibrarySection
-        var connected: Bool
-    }
+    @State private var recentlyAdded: [AMResource] = []
 
     var body: some View {
         NavigationStack {
@@ -90,34 +84,134 @@ struct LibraryView: View {
                     NotConnectedView()
                 } else {
                     List {
-                        Section {
-                            Picker("Section", selection: $section) {
-                                ForEach(LibrarySection.allCases) { Text($0.title).tag($0) }
+                        if !recentlyAdded.isEmpty {
+                            Section("Recently Added") {
+                                ScrollView(.horizontal, showsIndicators: false) {
+                                    LazyHStack(alignment: .top, spacing: 14) {
+                                        ForEach(Array(recentlyAdded.enumerated()), id: \.offset) { _, item in
+                                            ResourceTile(resource: item, width: 130)
+                                        }
+                                    }
+                                }
+                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 0))
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
                             }
-                            .pickerStyle(.segmented)
-                            .listRowBackground(Color.clear)
                         }
                         Section {
-                            if isLoading {
-                                ProgressView().frame(maxWidth: .infinity)
-                            } else if let failure {
-                                Text(failure).foregroundStyle(.secondary)
-                            } else if items.isEmpty {
-                                Text("Nothing in your library here.").foregroundStyle(.secondary)
-                            } else {
-                                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                                    ResourceRow(resource: item)
+                            ForEach(LibrarySection.allCases) { section in
+                                NavigationLink(value: section) {
+                                    LibrarySectionLabel(section: section)
                                 }
                             }
                         }
                     }
-                    .listStyle(.plain)
                 }
             }
             .navigationTitle("Library")
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
-            .task(id: Request(section: section, connected: player.isConnected)) { await load() }
-            .refreshable { await load() }
+            .navigationDestination(for: LibrarySection.self) { LibrarySectionView(section: $0) }
+            .task(id: player.isConnected) { await loadRecentlyAdded() }
+            .refreshable { await loadRecentlyAdded() }
+        }
+    }
+
+    private func loadRecentlyAdded() async {
+        guard player.isConnected, let music = player.music else { return }
+        recentlyAdded = await music.recentlyAdded()
+    }
+}
+
+/// One category row: a tinted glyph and the section name.
+struct LibrarySectionLabel: View {
+    let section: LibrarySection
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: section.symbol)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Theme.magenta)
+                .frame(width: 26)
+            Text(section.title)
+        }
+    }
+}
+
+/// Everything in one library category, with search and sorting.
+struct LibrarySectionView: View {
+    @Environment(PlayerStore.self) private var player
+    let section: LibrarySection
+
+    @State private var items: [AMResource] = []
+    @State private var isLoading = false
+    @State private var failure: String?
+    @State private var sort: Sort = .title
+    @State private var term = ""
+
+    enum Sort: String, CaseIterable, Identifiable {
+        case title, artist
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .title: return "Title"
+            case .artist: return "Artist"
+            }
+        }
+    }
+
+    var body: some View {
+        List {
+            if isLoading && items.isEmpty {
+                ProgressView().frame(maxWidth: .infinity)
+            } else if let failure {
+                Text(failure).foregroundStyle(.secondary)
+            } else if items.isEmpty {
+                Text("Nothing in your library here.").foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(sorted.enumerated()), id: \.offset) { _, item in
+                    ResourceRow(resource: item)
+                }
+            }
+        }
+        .listStyle(.plain)
+        .navigationTitle(section.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $term, prompt: "Search \(section.title)")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Sort", selection: $sort) {
+                        ForEach(Sort.allCases) { Text($0.title).tag($0) }
+                    }
+                } label: {
+                    Label("Sort", systemImage: "arrow.up.arrow.down")
+                }
+            }
+        }
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private var sorted: [AMResource] {
+        var result = items
+        if !term.isEmpty {
+            result = result.filter {
+                $0.title.localizedCaseInsensitiveContains(term)
+                    || $0.subtitle.localizedCaseInsensitiveContains(term)
+            }
+        }
+        switch sort {
+        case .title:
+            return result.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        case .artist:
+            return result.sorted {
+                let left = $0.attributes?.artistName ?? $0.subtitle
+                let right = $1.attributes?.artistName ?? $1.subtitle
+                if left != right { return left.localizedStandardCompare(right) == .orderedAscending }
+                return $0.title.localizedStandardCompare($1.title) == .orderedAscending
+            }
         }
     }
 
@@ -132,6 +226,18 @@ struct LibraryView: View {
             failure = error.localizedDescription
         }
         isLoading = false
+    }
+}
+
+extension LibrarySection {
+    /// The glyph Apple Music uses for this category in its Library list.
+    var symbol: String {
+        switch self {
+        case .playlists: return "music.note.list"
+        case .artists: return "music.mic"
+        case .albums: return "square.stack"
+        case .songs: return "music.note"
+        }
     }
 }
 

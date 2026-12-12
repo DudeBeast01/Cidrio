@@ -13,16 +13,17 @@ public struct Shelf: Identifiable, Hashable, Sendable {
     }
 }
 
-public enum LibrarySection: String, CaseIterable, Identifiable, Sendable {
-    case playlists, albums, artists, songs
+/// The library categories Apple Music's Library tab lists, in its order.
+public enum LibrarySection: String, CaseIterable, Hashable, Identifiable, Sendable {
+    case playlists, artists, albums, songs
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
         case .playlists: return "Playlists"
-        case .albums: return "Albums"
         case .artists: return "Artists"
+        case .albums: return "Albums"
         case .songs: return "Songs"
         }
     }
@@ -92,6 +93,11 @@ public actor AppleMusicService {
     /// Follows `next` links for up to `maxPages` pages (100 items each).
     public func library(_ section: LibrarySection, maxPages: Int = 5) async throws -> [AMResource] {
         try await collect(path: section.path, maxPages: maxPages)
+    }
+
+    /// The newest items in the library, for the Library tab's top shelf.
+    public func recentlyAdded(limit: Int = 12) async -> [AMResource] {
+        (try? await client.amapi("/v1/me/library/recently-added?limit=\(limit)"))?.data ?? []
     }
 
     func collect(path: String, maxPages: Int) async throws -> [AMResource] {
