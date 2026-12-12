@@ -1,0 +1,49 @@
+# XcodeGen spec. `xcodegen generate` produces Jackdaw.xcodeproj, so no
+# .xcodeproj needs to live in git. To rename the app, change `name`,
+# the bundle id and the display name below, then re-run xcodegen.
+name: Jackdaw
+options:
+  bundleIdPrefix: io.github.dudebeast01
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  JackdawKit:
+    path: .
+targets:
+  Jackdaw:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: JackdawKit
+        product: JackdawKit
+    info:
+      path: Config/Info.plist
+      properties:
+        CFBundleDisplayName: Jackdaw
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        ITSAppUsesNonExemptEncryption: false
+        NSLocalNetworkUsageDescription: Jackdaw looks for Cider on your Wi-Fi so it can control playback on your computer.
+        NSCameraUsageDescription: Jackdaw scans the QR code Cider shows when pairing.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dudebeast01.jackdaw
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO

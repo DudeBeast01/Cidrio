@@ -1,0 +1,422 @@
+import SwiftUI
+import VisionKit
+import JackdawKit
+
+struct DevicesView: View {
+    @Environment(PlayerStore.self) private var player
+    @Environment(DeviceStore.self) private var store
+
+    @State private var editing: AddDeviceView.Draft?
+    @State private var showScanner = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                statusSection
+                savedSection
+                nearbySection
+            }
+            .navigationTitle("Devices")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button {
+                            editing = AddDeviceView.Draft()
+                        } label: {
+                            Label("Add Manually", systemImage: "plus")
+                        }
+                        Button {
+                            showScanner = true
+                        } label: {
+                            Label("Scan QR Code", systemImage: "qrcode.viewfinder")
+                        }
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                }
+            }
+            .sheet(item: $editing) { draft in
+                AddDeviceView(draft: draft)
+            }
+            .sheet(isPresented: $showScanner) {
+                ScannerSheet { text in
+                    showScanner = false
+                    guard let payload = PairingPayloadParser.parse(text) else {
+                        player.lastError = "That QR code isn't a Cider address."
+                        return
+                    }
+                    editing = AddDeviceView.Draft(payload: payload)
+                }
+            }
+            .task { await store.scan() }
+            .refreshable { await store.scan() }
+        }
+    }
+
+    // MARK: - Sections
+
+    private var statusSection: some View {
+        Section {
+            HStack(spacing: 12) {
+                Image(systemName: statusSymbol)
+                    .font(.title2)
+                    .foregroundStyle(statusColor)
+                    .frame(width: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(player.device?.name ?? "Not connected")
+                        .font(.headline)
+                    Text(statusText)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if let error = player.lastError {
+                Text(error)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+            }
+        }
+    }
+
+    private var savedSection: some View {
+        Section("My Computers") {
+            if store.devices.isEmpty {
+                Text("No computers yet. Pick one under Nearby, or add one with the + button.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(store.devices) { device in
+                Button {
+                    store.markActive(device)
+                    player.connect(to: device)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(device.name).foregroundStyle(.primary)
+                            Text(device.address)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if player.device?.id == device.id, player.isConnected {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                        }
+                    }
+                }
+                .swipeActions {
+                    Button(role: .destructive) {
+                        if player.device?.id == device.id { player.disconnect() }
+                        store.remove(device)
+                    } label: {
+                        Label("Delete", systemImage: "trash")
+                    }
+                    Button {
+                        editing = AddDeviceView.Draft(device: device, token: store.token(for: device))
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
+                    .tint(.blue)
+                }
+            }
+        }
+    }
+
+    private var nearbySection: some View {
+        Section {
+            ForEach(store.newlyDiscovered) { found in
+                Button {
+                    if found.needsToken {
+                        editing = AddDeviceView.Draft(host: found.host, port: found.port)
+                    } else {
+                        let endpoint = CiderEndpoint(name: "Cider on \(found.host)", host: found.host, port: found.port)
+                        store.save(endpoint, token: nil)
+                        player.connect(to: endpoint)
+                    }
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Cider on \(found.host)").foregroundStyle(.primary)
+                            Text(found.needsToken ? "Needs an access token" : "Ready to connect")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: found.needsToken ? "key.fill" : "plus.circle")
+                    }
+                }
+            }
+            if store.isScanning {
+                HStack(spacing: 12) {
+                    ProgressView(value: store.scanProgress)
+                    Text("Scanning…").font(.footnote).foregroundStyle(.secondary)
+                }
+            } else {
+                if let note = store.scanNote {
+                    Text(note).font(.footnote).foregroundStyle(.secondary)
+                }
+                Button {
+                    Task { await store.scan() }
+                } label: {
+                    Label("Scan Again", systemImage: "arrow.clockwise")
+                }
+            }
+        } header: {
+            Text("Nearby")
+        }
+    }
+
+    // MARK: - Status
+
+    private var statusSymbol: String {
+        switch player.link {
+        case .live: return "antenna.radiowaves.left.and.right"
+        case .polling: return "wifi"
+        case .connecting: return "arrow.triangle.2.circlepath"
+        case .failed: return "exclamationmark.triangle.fill"
+        case .idle: return "desktopcomputer"
+        }
+    }
+
+    private var statusColor: Color {
+        switch player.link {
+        case .live, .polling: return .green
+        case .failed: return .orange
+        default: return .secondary
+        }
+    }
+
+    private var statusText: String {
+        switch player.link {
+        case .live: return "Connected, live updates on"
+        case .polling: return "Connected"
+        case .connecting: return "Connecting…"
+        case .failed(let message): return message
+        case .idle: return "Choose a computer below"
+        }
+    }
+}
+
+// MARK: - Add / edit
+
+struct AddDeviceView: View {
+    struct Draft: Identifiable {
+        var id = UUID()
+        var endpointID: UUID?
+        var name = ""
+        var host = ""
+        var port = String(CiderEndpoint.defaultPort)
+        var token = ""
+        var useTLS = false
+
+        init() {}
+
+        init(host: String, port: Int) {
+            self.host = host
+            self.port = String(port)
+        }
+
+        init(device: CiderEndpoint, token: String?) {
+            endpointID = device.id
+            name = device.name
+            host = device.host
+            port = String(device.port)
+            self.token = token ?? ""
+            useTLS = device.useTLS
+        }
+
+        init(payload: PairingPayload) {
+            host = payload.host
+            port = String(payload.port ?? (payload.useTLS ? 443 : CiderEndpoint.defaultPort))
+            token = payload.token ?? ""
+            name = payload.name ?? ""
+            useTLS = payload.useTLS
+        }
+    }
+
+    @Environment(PlayerStore.self) private var player
+    @Environment(DeviceStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var draft: Draft
+    @State private var testResult: String?
+    @State private var isTesting = false
+    @State private var pasted = ""
+
+    init(draft: Draft) {
+        _draft = State(initialValue: draft)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Paste a link or address", text: $pasted)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .onChange(of: pasted) { _, text in
+                            guard let payload = PairingPayloadParser.parse(text) else { return }
+                            let name = draft.name
+                            draft = Draft(payload: payload)
+                            if draft.name.isEmpty { draft.name = name }
+                        }
+                } footer: {
+                    Text("Anything Cider shows when you pair works here, or fill in the fields below.")
+                }
+
+                Section("Computer") {
+                    TextField("Name (optional)", text: $draft.name)
+                    TextField("Address, e.g. 192.168.1.20", text: $draft.host)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                    TextField("Port", text: $draft.port)
+                        .keyboardType(.numberPad)
+                    Toggle("Secure connection (https)", isOn: $draft.useTLS)
+                }
+
+                Section {
+                    SecureField("Access token", text: $draft.token)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                } header: {
+                    Text("Access Token")
+                } footer: {
+                    Text("Only needed if Cider asks for one. Create it in Cider under Settings → Connectivity → Manage External Application Access.")
+                }
+
+                Section {
+                    Button {
+                        Task { await test() }
+                    } label: {
+                        HStack {
+                            Text("Test Connection")
+                            if isTesting { Spacer(); ProgressView() }
+                        }
+                    }
+                    .disabled(isTesting || endpoint == nil)
+                    if let testResult {
+                        Text(testResult).font(.footnote).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .navigationTitle(draft.endpointID == nil ? "Add Computer" : "Edit Computer")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { save() }
+                        .disabled(endpoint == nil)
+                }
+            }
+        }
+    }
+
+    private var endpoint: CiderEndpoint? {
+        let host = draft.host.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !host.isEmpty, let port = Int(draft.port), (1 ... 65535).contains(port) else { return nil }
+        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return CiderEndpoint(
+            id: draft.endpointID ?? draft.id,
+            name: name.isEmpty ? "Cider on \(host)" : name,
+            host: host,
+            port: port,
+            useTLS: draft.useTLS
+        )
+    }
+
+    private func test() async {
+        guard let endpoint else { return }
+        isTesting = true
+        let token = draft.token.isEmpty ? nil : draft.token
+        switch await CiderClient(endpoint: endpoint, token: token).probe() {
+        case .ready: testResult = "Cider answered. You're good to go."
+        case .needsToken: testResult = "Cider is there but needs a valid access token."
+        case .unreachable: testResult = "Nothing answered at that address. Check Cider's API setting and that you're on the same network."
+        }
+        isTesting = false
+    }
+
+    private func save() {
+        guard let endpoint else { return }
+        store.save(endpoint, token: draft.token.isEmpty ? nil : draft.token)
+        player.connect(to: endpoint)
+        dismiss()
+    }
+}
+
+// MARK: - QR scanning
+
+struct ScannerSheet: View {
+    var onCode: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
+                    QRScannerView(onCode: onCode)
+                        .ignoresSafeArea()
+                } else {
+                    ContentUnavailableView(
+                        "Camera Unavailable",
+                        systemImage: "camera.fill",
+                        description: Text("Allow camera access in Settings, or enter the address by hand.")
+                    )
+                }
+            }
+            .navigationTitle("Scan QR Code")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+struct QRScannerView: UIViewControllerRepresentable {
+    var onCode: (String) -> Void
+
+    func makeUIViewController(context: Context) -> DataScannerViewController {
+        let controller = DataScannerViewController(
+            recognizedDataTypes: [.barcode(symbologies: [.qr])],
+            qualityLevel: .balanced,
+            recognizesMultipleItems: false,
+            isHighFrameRateTrackingEnabled: false,
+            isPinchToZoomEnabled: true,
+            isGuidanceEnabled: true,
+            isHighlightingEnabled: true
+        )
+        controller.delegate = context.coordinator
+        try? controller.startScanning()
+        return controller
+    }
+
+    func updateUIViewController(_ controller: DataScannerViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onCode: onCode)
+    }
+
+    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        private let onCode: (String) -> Void
+        private var fired = false
+
+        init(onCode: @escaping (String) -> Void) {
+            self.onCode = onCode
+        }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem], allItems: [RecognizedItem]) {
+            guard !fired else { return }
+            for case .barcode(let barcode) in addedItems {
+                if let text = barcode.payloadStringValue {
+                    fired = true
+                    onCode(text)
+                    return
+                }
+            }
+        }
+    }
+}

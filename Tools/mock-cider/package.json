@@ -1,0 +1,15 @@
+{
+  "name": "mock-cider",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A fake Cider API (REST + Socket.IO) for developing Jackdaw without Cider running.",
+  "license": "Apache-2.0",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node wire-test.js"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.0",
+    "ws": "^8.18.0"
+  }
+}

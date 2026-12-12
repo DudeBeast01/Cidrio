@@ -1,0 +1,164 @@
+import Foundation
+
+/// A titled row of content on the Home screen.
+public struct Shelf: Identifiable, Hashable, Sendable {
+    public var id: String
+    public var title: String
+    public var items: [AMResource]
+
+    public init(id: String, title: String, items: [AMResource]) {
+        self.id = id
+        self.title = title
+        self.items = items
+    }
+}
+
+public enum LibrarySection: String, CaseIterable, Identifiable, Sendable {
+    case playlists, albums, artists, songs
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .playlists: return "Playlists"
+        case .albums: return "Albums"
+        case .artists: return "Artists"
+        case .songs: return "Songs"
+        }
+    }
+
+    var path: String {
+        "/v1/me/library/\(rawValue)?limit=100"
+    }
+}
+
+/// Browsing, search and lyrics, all via Cider's Apple Music API passthrough,
+/// so everything is the signed-in listener's own library and catalog.
+public actor AppleMusicService {
+    private let client: CiderClient
+    private var cachedStorefront: String?
+
+    public init(client: CiderClient) {
+        self.client = client
+    }
+
+    // MARK: - Storefront
+
+    public func storefront() async -> String {
+        if let cachedStorefront { return cachedStorefront }
+        if let page = try? await client.amapi("/v1/me/storefront"),
+           let id = page.data.first?.id, !id.isEmpty {
+            cachedStorefront = id
+            return id
+        }
+        return "us"
+    }
+
+    // MARK: - Home
+
+    public func homeShelves() async -> [Shelf] {
+        async let recentlyPlayed = try? client.amapi("/v1/me/recent/played?limit=10")
+        async let recentlyAdded = try? client.amapi("/v1/me/library/recently-added?limit=15")
+        async let recommendations = try? client.amapi("/v1/me/recommendations?limit=8")
+
+        var shelves: [Shelf] = []
+
+        if let page = await recentlyPlayed, !page.data.isEmpty {
+            shelves.append(Shelf(id: "recent", title: "Recently Played", items: page.data))
+        }
+
+        if let page = await recommendations {
+            for (index, recommendation) in page.data.enumerated() {
+                let items = recommendation.contents ?? []
+                guard !items.isEmpty else { continue }
+                let title = recommendation.attributes?.displayName ?? ""
+                shelves.append(Shelf(
+                    id: "rec-\(index)-\(recommendation.id)",
+                    title: title.isEmpty ? "Made for You" : title,
+                    items: items
+                ))
+            }
+        }
+
+        if let page = await recentlyAdded, !page.data.isEmpty {
+            shelves.append(Shelf(id: "added", title: "Recently Added", items: page.data))
+        }
+
+        return shelves
+    }
+
+    // MARK: - Library
+
+    /// Follows `next` links for up to `maxPages` pages (100 items each).
+    public func library(_ section: LibrarySection, maxPages: Int = 5) async throws -> [AMResource] {
+        try await collect(path: section.path, maxPages: maxPages)
+    }
+
+    func collect(path: String, maxPages: Int) async throws -> [AMResource] {
+        var items: [AMResource] = []
+        var nextPath: String? = path
+        var pages = 0
+        while let current = nextPath, pages < maxPages {
+            let page = try await client.amapi(current)
+            items.append(contentsOf: page.data)
+            nextPath = page.next
+            pages += 1
+        }
+        return items
+    }
+
+    // MARK: - Search
+
+    public func search(_ term: String) async throws -> AMSearchResults {
+        let storefront = await storefront()
+        let encoded = Self.encodeQueryValue(term)
+        let path = "/v1/catalog/\(storefront)/search?term=\(encoded)&types=songs,albums,artists,playlists&limit=10"
+        let page = try await client.amapi(path)
+        guard let results = page.results else {
+            throw CiderError.decoding("Search returned nothing readable.")
+        }
+        return results
+    }
+
+    // MARK: - Details
+
+    /// The tracks inside an album or playlist, or the albums of an artist.
+    public func children(of resource: AMResource) async throws -> [AMResource] {
+        guard let base = await href(for: resource) else { return [] }
+        let suffix = resource.kind == .artist ? "albums" : "tracks"
+        return try await collect(path: "\(base)/\(suffix)?limit=100", maxPages: 4)
+    }
+
+    /// The API path of a resource, built from its type and id if it has no `href`.
+    public func href(for resource: AMResource) async -> String? {
+        if let href = resource.href, !href.isEmpty { return href }
+        guard let type = resource.type else { return nil }
+        if type.hasPrefix("library-") {
+            return "/v1/me/library/\(type.dropFirst("library-".count))/\(resource.id)"
+        }
+        let storefront = await storefront()
+        return "/v1/catalog/\(storefront)/\(type)/\(resource.id)"
+    }
+
+    // MARK: - Lyrics
+
+    /// Word-synced lyrics when the song has them, otherwise line-synced.
+    public func lyrics(forSongID id: String) async -> Lyrics? {
+        let storefront = await storefront()
+        for kind in ["syllable-lyrics", "lyrics"] {
+            guard let page = try? await client.amapi("/v1/catalog/\(storefront)/songs/\(id)/\(kind)"),
+                  let ttml = page.data.first?.attributes?.ttml,
+                  let lyrics = TTMLParser.parse(ttml)
+            else { continue }
+            return lyrics
+        }
+        return nil
+    }
+
+    // MARK: - Helpers
+
+    static func encodeQueryValue(_ value: String) -> String {
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
+        return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
+    }
+}
