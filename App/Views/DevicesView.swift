@@ -42,7 +42,7 @@ struct DevicesView: View {
                 ScannerSheet { text in
                     showScanner = false
                     guard let payload = PairingPayloadParser.parse(text) else {
-                        player.lastError = "That QR code isn't a Cider address."
+                        player.lastError = "That QR code isn't a valid address."
                         return
                     }
                     editing = AddDeviceView.Draft(payload: payload)
@@ -81,7 +81,7 @@ struct DevicesView: View {
     private var savedSection: some View {
         Section("My Computers") {
             if store.devices.isEmpty {
-                Text("No computers yet. Pick one under Nearby, or add one with the + button.")
+                Text("No computers yet. Make sure its visible on the network, or add one with the + button.")
                     .foregroundStyle(.secondary)
             }
             ForEach(store.devices) { device in
@@ -330,9 +330,9 @@ struct AddDeviceView: View {
         isTesting = true
         let token = draft.token.isEmpty ? nil : draft.token
         switch await CiderClient(endpoint: endpoint, token: token).probe() {
-        case .ready: testResult = "Cider answered. You're good to go."
-        case .needsToken: testResult = "Cider is there but needs a valid access token."
-        case .unreachable: testResult = "Nothing answered at that address. Check Cider's API setting and that you're on the same network."
+        case .ready: testResult = "Your PC has responded, and the app is ready for use"
+        case .needsToken: testResult = "You need a valid access token"
+        case .unreachable: testResult = "Nothing answered at that address. Check your network and API setting"
         }
         isTesting = false
     }
