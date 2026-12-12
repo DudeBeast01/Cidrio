@@ -1,4 +1,4 @@
-name: iOS
+name: Build
 
 # One macOS job, kept lean on purpose: GitHub bills macOS minutes at 10x on
 # private repositories, so this runs on pushes to main and on demand rather
