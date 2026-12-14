@@ -206,10 +206,16 @@ public final class CiderClient: @unchecked Sendable {
     // MARK: - Apple Music API passthrough
 
     /// Runs an Apple Music API request (`/v1/...`) through Cider, which signs
-    /// it with the listener's own account.
-    public func amapi(_ path: String) async throws -> AMPage {
+    /// it with the listener's own account, and returns the raw response for
+    /// endpoints whose shape isn't a plain page (such as charts).
+    public func amapiData(_ path: String) async throws -> Data {
         let (data, _) = try await send("POST", "/api/v1/amapi/run-v3", body: ["path": path], timeout: 20)
-        return try AMAPIDecoding.page(from: data)
+        return data
+    }
+
+    /// Runs an Apple Music API request and decodes a page of resources.
+    public func amapi(_ path: String) async throws -> AMPage {
+        try AMAPIDecoding.page(from: await amapiData(path))
     }
 }
 

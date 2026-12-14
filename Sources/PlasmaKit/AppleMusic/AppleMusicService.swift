@@ -13,16 +13,17 @@ public struct Shelf: Identifiable, Hashable, Sendable {
     }
 }
 
-public enum LibrarySection: String, CaseIterable, Identifiable, Sendable {
-    case playlists, albums, artists, songs
+/// The library categories Apple Music's Library tab lists, in its order.
+public enum LibrarySection: String, CaseIterable, Hashable, Identifiable, Sendable {
+    case playlists, artists, albums, songs
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
         case .playlists: return "Playlists"
-        case .albums: return "Albums"
         case .artists: return "Artists"
+        case .albums: return "Albums"
         case .songs: return "Songs"
         }
     }
@@ -122,6 +123,37 @@ public actor AppleMusicService {
         return nil
     }
 
+    // MARK: - New & Radio
+
+    /// The New tab: new releases when the catalog offers them, then charts.
+    public func newShelves(limit: Int = 10) async -> [Shelf] {
+        let storefront = await storefront()
+        async let releases = try? client.amapi("/v1/catalog/\(storefront)/new-releases?limit=15")
+        async let charts = chartData(storefront: storefront, limit: limit)
+
+        var shelves: [Shelf] = []
+        if let page = await releases, !page.data.isEmpty {
+            shelves.append(Shelf(id: "new-releases", title: "New Releases", items: page.data))
+        }
+        if let data = await charts {
+            shelves.append(contentsOf: ChartsParser.shelves(from: data))
+        }
+        return shelves
+    }
+
+    private func chartData(storefront: String, limit: Int) async -> Data? {
+        try? await client.amapiData("/v1/catalog/\(storefront)/charts?types=albums,playlists,songs&limit=\(limit)")
+    }
+
+    /// Apple Music radio stations, for the Radio tab.
+    public func radioStations(limit: Int = 20) async -> [AMResource] {
+        let storefront = await storefront()
+        guard let page = try? await client.amapi("/v1/catalog/\(storefront)/stations?limit=\(limit)") else {
+            return []
+        }
+        return page.data
+    }
+
     func collect(path: String, maxPages: Int) async throws -> [AMResource] {
         var items: [AMResource] = []
         var nextPath: String? = path
@@ -188,5 +220,51 @@ public actor AppleMusicService {
     static func encodeQueryValue(_ value: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
         return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
+    }
+}
+
+/// Turns the `results` of `/v1/catalog/{storefront}/charts` into shelves, one
+/// per chart ("Top Songs", "Top Albums", ...).
+public enum ChartsParser {
+    private struct Chart: Decodable {
+        var name: String?
+        var data: [Lossy<AMResource>]?
+    }
+
+    private struct Results: Decodable {
+        var songs: [Chart]?
+        var albums: [Chart]?
+        var playlists: [Chart]?
+    }
+
+    public static func shelves(from data: Data) -> [Shelf] {
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return []
+        }
+        let payload = AMAPIDecoding.unwrap(object, depth: 0)
+        guard
+            let results = payload["results"] as? [String: Any],
+            let bytes = try? JSONSerialization.data(withJSONObject: results),
+            let decoded = try? JSONDecoder().decode(Results.self, from: bytes)
+        else { return [] }
+
+        var shelves: [Shelf] = []
+        let groups: [(String, [Chart]?)] = [
+            ("songs", decoded.songs),
+            ("albums", decoded.albums),
+            ("playlists", decoded.playlists),
+        ]
+        for (key, charts) in groups {
+            for (index, chart) in (charts ?? []).enumerated() {
+                let items = (chart.data ?? []).compactMap { $0.value }
+                guard !items.isEmpty else { continue }
+                shelves.append(Shelf(
+                    id: "chart-\(key)-\(index)",
+                    title: chart.name ?? "Top \(key.capitalized)",
+                    items: items
+                ))
+            }
+        }
+        return shelves
     }
 }

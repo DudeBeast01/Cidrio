@@ -287,3 +287,23 @@ final class QualityBadgeTests: XCTestCase {
         XCTAssertNil(MediaAttributes().qualityBadge)
     }
 }
+
+final class ChartsTests: XCTestCase {
+    func testChartShelves() {
+        let json = #"""
+        {"status":"ok","data":{"results":{
+          "songs":[{"chart":"most-played","name":"Top Songs","data":[{"id":"1","type":"songs","attributes":{"name":"A"}}]}],
+          "albums":[{"chart":"most-played","name":"Top Albums","data":[{"id":"2","type":"albums","attributes":{"name":"B"}}]}],
+          "playlists":[]}}}
+        """#
+        let shelves = ChartsParser.shelves(from: Data(json.utf8))
+        XCTAssertEqual(shelves.map(\.title), ["Top Songs", "Top Albums"])
+        XCTAssertEqual(shelves.first?.items.first?.title, "A")
+    }
+
+    func testChartFallbackTitleAndGarbage() {
+        XCTAssertTrue(ChartsParser.shelves(from: Data("not json".utf8)).isEmpty)
+        let json = #"{"results":{"songs":[{"data":[{"id":"1"}]}]}}"#
+        XCTAssertEqual(ChartsParser.shelves(from: Data(json.utf8)).first?.title, "Top Songs")
+    }
+}

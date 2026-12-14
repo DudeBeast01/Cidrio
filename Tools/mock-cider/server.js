@@ -102,6 +102,23 @@ function amapi(path) {
   if (path.includes('/search')) {
     return { results: { songs: { data: library }, albums: { data: [] }, artists: { data: [] }, playlists: { data: [] } } };
   }
+  if (path.includes('/charts')) {
+    return {
+      results: {
+        songs: [{ chart: 'most-played', name: 'Top Songs', data: library }],
+        albums: [{ chart: 'most-played', name: 'Top Albums', data: library }],
+      },
+    };
+  }
+  if (path.includes('/stations')) {
+    return {
+      data: [{
+        id: 'ra.1',
+        type: 'stations',
+        attributes: { name: 'Mock Radio', artwork: art('c2306b'), playParams: { id: 'ra.1', kind: 'radioStation' } },
+      }],
+    };
+  }
   if (path.startsWith('/v1/me/recommendations')) {
     return {
       data: [{

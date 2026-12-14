@@ -5,6 +5,7 @@ import PlasmaKit
 /// two-column grid that keeps loading as you scroll.
 struct LibraryView: View {
     @Environment(PlayerStore.self) private var player
+    @Environment(PinnedAlbumsStore.self) private var pinned
     @State private var recent = PagedList()
 
     private let sections: [LibrarySection] = [.playlists, .artists, .albums, .songs]
@@ -15,6 +16,10 @@ struct LibraryView: View {
                 if player.isConnected {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
+                            if !pinned.albums.isEmpty {
+                                PinnedShelf(albums: pinned.albums)
+                            }
+
                             ForEach(sections) { section in
                                 NavigationLink(value: section) {
                                     CategoryRow(section: section)
@@ -49,9 +54,7 @@ struct LibraryView: View {
                 }
             }
             .navigationTitle("Library")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { AccountButton() }
-            }
+            .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .navigationDestination(for: LibrarySection.self) { LibrarySectionView(section: $0) }
             .task(id: player.browseKey) { reset() }
@@ -61,6 +64,28 @@ struct LibraryView: View {
     private func reset() {
         guard player.isConnected, let music = player.music else { return }
         recent.reset(path: AppleMusicService.recentlyAddedPath, music: music)
+    }
+}
+
+/// Albums pinned from the context menu, as a row of artwork at the top.
+private struct PinnedShelf: View {
+    let albums: [PinnedAlbum]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Pinned")
+                .font(.title2.bold())
+                .padding(.horizontal)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 14) {
+                    ForEach(albums) { album in
+                        ResourceTile(resource: album.resource, width: 130)
+                    }
+                }
+                .padding(.horizontal)
+            }
+        }
+        .padding(.vertical, 12)
     }
 }
 
@@ -99,24 +124,58 @@ private struct CategoryRow: View {
     }
 }
 
-/// Playlists, artists, albums or songs, loaded a page at a time.
+/// Playlists, artists, albums or songs, loaded a page at a time, with search
+/// and sorting over everything in the section.
 struct LibrarySectionView: View {
     @Environment(PlayerStore.self) private var player
     let section: LibrarySection
     @State private var list = PagedList()
+    @State private var sort: LibrarySort = .library
+    @State private var term = ""
+
+    /// Sorting and searching need the whole section, so while either is on the
+    /// list keeps fetching pages without waiting for the scroll.
+    private var needsEverything: Bool {
+        sort != .library || !term.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    private var visible: [AMResource] {
+        var result = list.items
+        let query = term.trimmingCharacters(in: .whitespaces)
+        if !query.isEmpty {
+            result = result.filter {
+                $0.title.localizedCaseInsensitiveContains(query)
+                    || $0.subtitle.localizedCaseInsensitiveContains(query)
+            }
+        }
+        switch sort {
+        case .library:
+            return result
+        case .title:
+            return result.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        case .artist:
+            return result.sorted {
+                let left = $0.attributes?.artistName ?? $0.subtitle
+                let right = $1.attributes?.artistName ?? $1.subtitle
+                if left != right { return left.localizedStandardCompare(right) == .orderedAscending }
+                return $0.title.localizedStandardCompare($1.title) == .orderedAscending
+            }
+        }
+    }
 
     var body: some View {
+        let items = visible
         ScrollView {
             LazyVStack(spacing: 0) {
                 if section == .albums {
                     LazyVGrid(columns: ResourceGrid.columns, spacing: 20) {
-                        ForEach(Array(list.items.enumerated()), id: \.offset) { _, item in
+                        ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                             ResourceTile(resource: item, width: nil)
                         }
                     }
                     .padding(.horizontal)
                 } else {
-                    ForEach(Array(list.items.enumerated()), id: \.offset) { _, item in
+                    ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                         ResourceRow(resource: item)
                             .padding(.horizontal)
                             .padding(.vertical, 6)
@@ -125,8 +184,8 @@ struct LibrarySectionView: View {
                     }
                 }
 
-                if list.hasLoaded, list.items.isEmpty, list.failure == nil {
-                    Text("Nothing in your library here.")
+                if list.hasLoaded, !list.hasMore, items.isEmpty, list.failure == nil {
+                    Text(term.isEmpty ? "Nothing in your library here." : "No results for \u{201C}\(term)\u{201D}.")
                         .foregroundStyle(.secondary)
                         .padding()
                 }
@@ -134,13 +193,42 @@ struct LibrarySectionView: View {
             }
         }
         .navigationTitle(section.title)
+        .searchable(text: $term, prompt: "Search \(section.title)")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Sort", selection: $sort) {
+                        ForEach(LibrarySort.allCases) { Text($0.title).tag($0) }
+                    }
+                } label: {
+                    Label("Sort", systemImage: "arrow.up.arrow.down")
+                }
+            }
+        }
         .refreshable { reset() }
         .task(id: player.browseKey) { reset() }
+        .task(id: list.loadKey + [needsEverything ? 1 : 0]) {
+            if needsEverything { list.loadMore() }
+        }
     }
 
     private func reset() {
         guard player.isConnected, let music = player.music else { return }
         list.reset(path: section.path, music: music)
+    }
+}
+
+private enum LibrarySort: String, CaseIterable, Identifiable {
+    case library, title, artist
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .library: return "Library Order"
+        case .title: return "Title"
+        case .artist: return "Artist"
+        }
     }
 }
 

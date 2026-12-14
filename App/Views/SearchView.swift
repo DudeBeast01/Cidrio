@@ -41,9 +41,7 @@ struct SearchView: View {
                 }
             }
             .navigationTitle("Search")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { AccountButton() }
-            }
+            .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .searchable(text: $term, prompt: "Songs, Albums, Artists")
             .task(id: term) { await search() }

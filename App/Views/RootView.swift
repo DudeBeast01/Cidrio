@@ -9,6 +9,12 @@ struct RootView: View {
             Tab("Home", systemImage: "house.fill") {
                 HomeView()
             }
+            Tab("New", systemImage: "square.grid.2x2.fill") {
+                NewView()
+            }
+            Tab("Radio", systemImage: "dot.radiowaves.left.and.right") {
+                RadioView()
+            }
             Tab("Library", systemImage: "music.note.square.stack.fill") {
                 LibraryView()
             }
@@ -63,24 +69,6 @@ struct MiniPlayer: View {
     }
 }
 
-/// The round button in the corner of every tab (where Apple Music has your
-/// account). It opens the list of computers.
-struct AccountButton: View {
-    @State private var showDevices = false
-
-    var body: some View {
-        Button {
-            showDevices = true
-        } label: {
-            Image(systemName: "desktopcomputer")
-        }
-        .accessibilityLabel("Computers")
-        .sheet(isPresented: $showDevices) {
-            DevicesView()
-        }
-    }
-}
-
 /// Shown on screens that need a connection.
 struct NotConnectedView: View {
     @Environment(PlayerStore.self) private var player
@@ -94,7 +82,7 @@ struct NotConnectedView: View {
             } else if player.link == .connecting {
                 Text("Connecting to your computer…")
             } else {
-                Text("Tap the computer button to pair with Cider.")
+                Text("Tap the computer icon at the top left to pair with Cider on your computer.")
             }
         }
     }

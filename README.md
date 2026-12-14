@@ -11,9 +11,10 @@ A native iPhone remote for [Cider](https://cider.sh). It finds Cider on your Wi-
 
 ## What it does
 
-- **Find Cider automatically.** Scans your Wi-Fi subnet for Cider's API, or add a computer by address, pasted link or QR code. Several computers can be saved; tokens are kept in the Keychain. The computer button in the top corner of every tab (where Apple Music has your account) opens the list.
+- **Find Cider automatically.** Scans your Wi-Fi subnet for Cider's API, or add a computer by address, pasted link or QR code. Several computers can be saved; tokens are kept in the Keychain. The computer button at the top left of each main screen opens the list.
 - **Home.** Large "Top Picks" cards, then Recently Played and your recommendations, with See All pages.
-- **Library.** Playlists, Artists, Albums and Songs, then **Recently Added** as a two-column grid that keeps loading as you scroll, without a limit.
+- **New and Radio.** New releases and charts, and radio stations, from the Apple Music catalog through Cider.
+- **Library.** Pinned albums (pin from the long-press menu), Playlists, Artists, Albums and Songs, then **Recently Added** as a two-column grid that keeps loading as you scroll, without a limit. Each category loads as you scroll and has search and sorting; searching or sorting loads the whole category first.
 - **Albums, playlists and artists.** Apple Music's page layout: centred artwork, artist in the accent colour, Play and Shuffle, numbered tracks with a waveform on the playing song, and the song count and length at the foot.
 - **Search** the Apple Music catalog through Cider's own sign-in.
 - **Now Playing.** Artwork that shrinks when paused, ambient colour from the album's own palette, a slim scrubber with a Lossless or Dolby Atmos badge, volume, favourite and a More menu, and lyrics and queue buttons along the bottom.
@@ -33,13 +34,13 @@ The Swift code was written without access to a Swift compiler or a real Cider in
 
 Expect a first round of compile fixes when CI builds it. After that, the first test against real Cider will likely turn up protocol details that differ from the public docs. [`Docs/PROTOCOL.md`](Docs/PROTOCOL.md) lists which parts are verified and which are assumptions. The look (spacing, blur, motion) is also untested on a device.
 
-The interface follows Apple Music's layout and behaviour with standard iOS components. It cannot be pixel-identical: it has no New or Radio tabs, and it does not use Apple's icon, logo or other assets.
+The interface follows Apple Music's layout and behaviour with standard iOS components. It cannot be pixel-identical, and it does not use Apple's icon, logo or other assets.
 
 ## Building ($0)
 
 Everything here is free: Swift, Xcode on GitHub's runners, XcodeGen, and sideloading.
 
-1. **Let GitHub build it.** Push to `main` or run the **iOS** workflow manually. It runs the tests and uploads `Plasma-unsigned.ipa`.
+1. **Let GitHub build it.** Push to `main` or run the **Build** workflow manually. It runs the tests and uploads `Plasma-unsigned.ipa`.
    *Heads-up:* GitHub bills macOS minutes at 10x on **private** repos, so the free 2,000 minutes is roughly 200 macOS minutes a month (a handful of builds). On a **public** repo these runners are free.
 2. **Install the .ipa** with a free tool that signs with your own Apple ID, such as [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or [Sideloadly](https://sideloadly.io). Free Apple IDs expire apps after 7 days; they need re-signing.
 3. **Or build locally** on a Mac with Xcode 26: `brew install xcodegen && xcodegen generate && open PlasmaRemote.xcodeproj`.
@@ -57,7 +58,7 @@ Then add your computer's address in the app. The mock implements the REST and So
 ## Pairing Cider
 
 1. In Cider, make sure the remote/RPC API is enabled.
-2. If Cider uses an access token, create one under **Settings → Connectivity → Manage External Application Access**, then paste it in Plasma (computer button → +).
+2. If Cider uses an access token, create one under **Settings → Connectivity → Manage External Application Access**, then paste it in Plasma (computer button at the top left → +).
 3. Open the computer list. Plasma scans automatically; tap your computer. The first scan triggers iOS's Local Network permission prompt: allow it.
 
 If Cider only listens on its own computer (loopback), nothing on your phone can reach it; use a forwarder that republishes it on your LAN (Plasma also probes port `10768` for such bridges).
@@ -74,7 +75,7 @@ If Cider only listens on its own computer (loopback), nothing on your phone can 
 
 ## Renaming
 
-Change `name`, the target name, `CFBundleDisplayName` and `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`, the scheme and file names in `.github/workflows/ios.yml`, and the display strings in `App/`. The GitHub repository is still called Project-Switchboard and can be renamed in its settings at any time.
+Change `name`, the target name, `CFBundleDisplayName` and `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`, the scheme and file names in `.github/workflows/build.yml`, and the display strings in `App/`. The GitHub repository is still called Project-Switchboard and can be renamed in its settings at any time.
 
 ## Roadmap
 
