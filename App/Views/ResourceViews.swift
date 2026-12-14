@@ -344,7 +344,8 @@ struct ResourceDetailView: View {
     // MARK: - Loading
 
     private func load() async {
-        guard let music = player.music else { return }
+        guard children.isEmpty, let music = player.music else { return }
+        failure = nil
         if let inline = resource.tracks, !inline.isEmpty {
             children = inline
             isLoading = false
@@ -353,6 +354,8 @@ struct ResourceDetailView: View {
         do {
             children = try await music.children(of: resource)
         } catch {
+            // Leaving the screen cancels the request; that is not a failure.
+            if Task.isCancelled { return }
             failure = error.localizedDescription
         }
         isLoading = false

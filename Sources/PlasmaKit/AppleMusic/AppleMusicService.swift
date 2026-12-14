@@ -145,10 +145,12 @@ public actor AppleMusicService {
         try? await client.amapiData("/v1/catalog/\(storefront)/charts?types=albums,playlists,songs&limit=\(limit)")
     }
 
-    /// Apple Music radio stations, for the Radio tab.
-    public func radioStations(limit: Int = 20) async -> [AMResource] {
+    /// Apple Music's live radio stations, for the Radio tab. This is the
+    /// request Apple documents for stations: `filter[featured]` is required,
+    /// a bare `/stations` is not a listing.
+    public func radioStations() async -> [AMResource] {
         let storefront = await storefront()
-        guard let page = try? await client.amapi("/v1/catalog/\(storefront)/stations?limit=\(limit)") else {
+        guard let page = try? await client.amapi("/v1/catalog/\(storefront)/stations?filter[featured]=apple-music-live-radio") else {
             return []
         }
         return page.data

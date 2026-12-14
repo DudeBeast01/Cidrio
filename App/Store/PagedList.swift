@@ -63,11 +63,15 @@ final class PagedList {
 
     private func finish(_ page: ResourcePage, token: Int) {
         guard token == generation else { return }
+        var added = 0
         for item in page.items where seen.insert("\(item.type ?? "")/\(item.id)").inserted {
             items.append(item)
+            added += 1
         }
         nextPath = page.next
-        hasMore = page.next != nil && !page.items.isEmpty
+        // A page that adds nothing new ends the list, so a `next` link that
+        // never advances cannot loop forever.
+        hasMore = page.next != nil && added > 0
         hasLoaded = true
         isLoading = false
         pages += 1

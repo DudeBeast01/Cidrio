@@ -78,6 +78,7 @@ final class PlayerStore {
         lyricsTask?.cancel()
         client = nil
         music = nil
+        device = nil
         link = .idle
         nowPlaying = nil
         isPlaying = false

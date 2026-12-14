@@ -5,6 +5,7 @@ struct HomeView: View {
     @Environment(PlayerStore.self) private var player
     @State private var shelves: [Shelf] = []
     @State private var isLoading = false
+    @State private var loadedKey: UUID?
 
     var body: some View {
         NavigationStack {
@@ -15,11 +16,14 @@ struct HomeView: View {
                     if isLoading {
                         ProgressView()
                     } else {
-                        ContentUnavailableView(
-                            "Nothing Here Yet",
-                            systemImage: "music.note.house",
-                            description: Text("Pull down to refresh.")
-                        )
+                        ScrollView {
+                            ContentUnavailableView(
+                                "Nothing Here Yet",
+                                systemImage: "music.note.house",
+                                description: Text("Pull down to refresh.")
+                            )
+                            .containerRelativeFrame(.vertical)
+                        }
                     }
                 } else {
                     ScrollView {
@@ -36,16 +40,23 @@ struct HomeView: View {
             .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .navigationDestination(for: Shelf.self) { ShelfPage(shelf: $0) }
-            .task(id: player.browseKey) { await load() }
-            .refreshable { await load() }
+            .task(id: player.browseKey) { await load(force: false) }
+            .refreshable { await load(force: true) }
         }
     }
 
-    private func load() async {
+    /// Loads once per computer. Coming back to the tab keeps what is there;
+    /// pull to refresh forces a reload, and a failed reload keeps old shelves.
+    private func load(force: Bool) async {
         guard player.isConnected, let music = player.music else { return }
+        let key = player.browseKey
+        if !force, key == loadedKey, !shelves.isEmpty { return }
         isLoading = true
-        shelves = await music.homeShelves()
-        isLoading = false
+        defer { isLoading = false }
+        let result = await music.homeShelves()
+        guard !Task.isCancelled else { return }
+        if !result.isEmpty || shelves.isEmpty || key != loadedKey { shelves = result }
+        if !result.isEmpty { loadedKey = key }
     }
 }
 

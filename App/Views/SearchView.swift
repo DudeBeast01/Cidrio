@@ -6,6 +6,7 @@ struct SearchView: View {
     @State private var term = ""
     @State private var results: AMSearchResults?
     @State private var isSearching = false
+    @State private var searchedQuery: String?
     @State private var failure: String?
 
     var body: some View {
@@ -71,16 +72,26 @@ struct SearchView: View {
         guard !query.isEmpty, let music = player.music else {
             results = nil
             failure = nil
+            searchedQuery = nil
+            isSearching = false
             return
         }
+        // Coming back from a result keeps the results already on screen.
+        if query == searchedQuery { return }
         // Debounce typing: `.task(id:)` cancels this when the text changes.
         try? await Task.sleep(nanoseconds: 350_000_000)
         guard !Task.isCancelled else { return }
         isSearching = true
         failure = nil
         do {
-            results = try await music.search(query)
+            let found = try await music.search(query)
+            guard !Task.isCancelled else { return }
+            results = found
+            searchedQuery = query
         } catch {
+            // Typing another letter cancels the request in flight; that is
+            // not a failure.
+            if Task.isCancelled { return }
             results = nil
             failure = error.localizedDescription
         }

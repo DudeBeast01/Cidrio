@@ -6,6 +6,7 @@ struct RadioView: View {
     @Environment(PlayerStore.self) private var player
     @State private var stations: [AMResource] = []
     @State private var isLoading = false
+    @State private var loadedKey: UUID?
 
     var body: some View {
         NavigationStack {
@@ -16,11 +17,14 @@ struct RadioView: View {
                     if isLoading {
                         ProgressView()
                     } else {
-                        ContentUnavailableView(
-                            "No Stations",
-                            systemImage: "dot.radiowaves.left.and.right",
-                            description: Text("Cider didn't return any radio stations. Pull down to refresh.")
-                        )
+                        ScrollView {
+                            ContentUnavailableView(
+                                "No Stations",
+                                systemImage: "dot.radiowaves.left.and.right",
+                                description: Text("Cider didn't return any radio stations. Pull down to refresh.")
+                            )
+                            .containerRelativeFrame(.vertical)
+                        }
                     }
                 } else {
                     ScrollView {
@@ -36,15 +40,20 @@ struct RadioView: View {
             .navigationTitle("Radio")
             .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
-            .task(id: player.browseKey) { await load() }
-            .refreshable { await load() }
+            .task(id: player.browseKey) { await load(force: false) }
+            .refreshable { await load(force: true) }
         }
     }
 
-    private func load() async {
+    private func load(force: Bool) async {
         guard player.isConnected, let music = player.music else { return }
+        let key = player.browseKey
+        if !force, key == loadedKey, !stations.isEmpty { return }
         isLoading = true
-        stations = await music.radioStations()
-        isLoading = false
+        defer { isLoading = false }
+        let result = await music.radioStations()
+        guard !Task.isCancelled else { return }
+        if !result.isEmpty || stations.isEmpty || key != loadedKey { stations = result }
+        if !result.isEmpty { loadedKey = key }
     }
 }

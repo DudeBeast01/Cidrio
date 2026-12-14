@@ -43,9 +43,13 @@ so `AMAPIDecoding` unwraps `{data:[…]}` and `{data:{data:[…]}}`. Used for
 storefront, recently played, recommendations, library, search and lyrics
 (`syllable-lyrics`, falling back to `lyrics`, TTML in `attributes.ttml`).
 
-New and Radio use `/v1/catalog/{storefront}/new-releases`, `/v1/catalog/{storefront}/charts`
-(`ChartsParser`) and `/v1/catalog/{storefront}/stations`. **Assumed:** these catalog
-paths pass through `run-v3`; if one isn't available the tab just shows its empty state.
+New and Radio use `/v1/catalog/{storefront}/charts` (`ChartsParser`),
+`/v1/catalog/{storefront}/new-releases` and
+`/v1/catalog/{storefront}/stations?filter[featured]=apple-music-live-radio`.
+Apple documents the charts and live-radio requests; I could not find `new-releases`
+in Apple's documentation, so treat that shelf as a guess that may come back empty
+(the charts still fill New). **Assumed:** these catalog paths pass through `run-v3`;
+if one isn't available the tab just shows its empty state.
 
 **Paging.** Lists (`/v1/me/library/recently-added`, `/v1/me/library/<section>`) return
 `next`, a path to request for the following page. Apple's `next` can drop the `limit`

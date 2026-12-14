@@ -7,6 +7,7 @@ struct LibraryView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(PinnedAlbumsStore.self) private var pinned
     @State private var recent = PagedList()
+    @State private var loadedKey: UUID?
 
     private let sections: [LibrarySection] = [.playlists, .artists, .albums, .songs]
 
@@ -48,7 +49,7 @@ struct LibraryView: View {
                             PagedFooter(list: recent)
                         }
                     }
-                    .refreshable { reset() }
+                    .refreshable { await refresh() }
                 } else {
                     NotConnectedView()
                 }
@@ -57,12 +58,18 @@ struct LibraryView: View {
             .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .navigationDestination(for: LibrarySection.self) { LibrarySectionView(section: $0) }
-            .task(id: player.browseKey) { reset() }
+            .task(id: player.browseKey) { reset(force: false) }
         }
     }
 
-    private func reset() {
+    private func refresh() async { reset(force: true) }
+
+    /// Starts Recently Added over. Without `force` it only does so for a new
+    /// computer, so coming back from an album keeps your place in the list.
+    private func reset(force: Bool) {
         guard player.isConnected, let music = player.music else { return }
+        if !force, loadedKey == player.browseKey { return }
+        loadedKey = player.browseKey
         recent.reset(path: AppleMusicService.recentlyAddedPath, music: music)
     }
 }
@@ -132,6 +139,7 @@ struct LibrarySectionView: View {
     @State private var list = PagedList()
     @State private var sort: LibrarySort = .library
     @State private var term = ""
+    @State private var loadedKey: UUID?
 
     /// Sorting and searching need the whole section, so while either is on the
     /// list keeps fetching pages without waiting for the scroll.
@@ -205,15 +213,19 @@ struct LibrarySectionView: View {
                 }
             }
         }
-        .refreshable { reset() }
-        .task(id: player.browseKey) { reset() }
+        .refreshable { await refresh() }
+        .task(id: player.browseKey) { reset(force: false) }
         .task(id: list.loadKey + [needsEverything ? 1 : 0]) {
             if needsEverything { list.loadMore() }
         }
     }
 
-    private func reset() {
+    private func refresh() async { reset(force: true) }
+
+    private func reset(force: Bool) {
         guard player.isConnected, let music = player.music else { return }
+        if !force, loadedKey == player.browseKey { return }
+        loadedKey = player.browseKey
         list.reset(path: section.path, music: music)
     }
 }

@@ -6,6 +6,7 @@ struct NewView: View {
     @Environment(PlayerStore.self) private var player
     @State private var shelves: [Shelf] = []
     @State private var isLoading = false
+    @State private var loadedKey: UUID?
 
     var body: some View {
         NavigationStack {
@@ -16,11 +17,14 @@ struct NewView: View {
                     if isLoading {
                         ProgressView()
                     } else {
-                        ContentUnavailableView(
-                            "Nothing New",
-                            systemImage: "square.grid.2x2",
-                            description: Text("Cider didn't return new releases or charts. Pull down to refresh.")
-                        )
+                        ScrollView {
+                            ContentUnavailableView(
+                                "Nothing New",
+                                systemImage: "square.grid.2x2",
+                                description: Text("Cider didn't return new releases or charts. Pull down to refresh.")
+                            )
+                            .containerRelativeFrame(.vertical)
+                        }
                     }
                 } else {
                     ScrollView {
@@ -37,15 +41,20 @@ struct NewView: View {
             .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .navigationDestination(for: Shelf.self) { ShelfPage(shelf: $0) }
-            .task(id: player.browseKey) { await load() }
-            .refreshable { await load() }
+            .task(id: player.browseKey) { await load(force: false) }
+            .refreshable { await load(force: true) }
         }
     }
 
-    private func load() async {
+    private func load(force: Bool) async {
         guard player.isConnected, let music = player.music else { return }
+        let key = player.browseKey
+        if !force, key == loadedKey, !shelves.isEmpty { return }
         isLoading = true
-        shelves = await music.newShelves()
-        isLoading = false
+        defer { isLoading = false }
+        let result = await music.newShelves()
+        guard !Task.isCancelled else { return }
+        if !result.isEmpty || shelves.isEmpty || key != loadedKey { shelves = result }
+        if !result.isEmpty { loadedKey = key }
     }
 }
