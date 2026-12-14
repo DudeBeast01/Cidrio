@@ -260,6 +260,13 @@ final class LyricsTests: XCTestCase {
         XCTAssertEqual(syllable.progress(at: 9), 1)
         XCTAssertEqual(LyricSyllable(text: "x", begin: 2, end: 2).progress(at: 2.1), 1)
     }
+
+    func testOnlyHeldNotesAreLong() {
+        XCTAssertFalse(LyricSyllable(text: "a", begin: 0, end: 0.4).isLongNote)
+        XCTAssertFalse(LyricSyllable(text: "a", begin: 0, end: 0.99).isLongNote)
+        XCTAssertTrue(LyricSyllable(text: "a", begin: 0, end: 1).isLongNote)
+        XCTAssertTrue(LyricSyllable(text: "a", begin: 3, end: 5.5).isLongNote)
+    }
 }
 
 final class PagingTests: XCTestCase {

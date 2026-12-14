@@ -83,13 +83,15 @@ struct NowPlayingView: View {
 
     private func titleBlock(large: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(player.nowPlaying?.displayName ?? "Not Playing")
-                .font(large ? .title3.weight(.semibold) : .headline)
-                .lineLimit(1)
-            Text(player.nowPlaying?.artistName ?? "Play something in Cider")
-                .font(large ? .title3 : .subheadline)
-                .foregroundStyle(.white.opacity(0.6))
-                .lineLimit(1)
+            MarqueeText(
+                text: player.nowPlaying?.displayName ?? "Not Playing",
+                font: large ? .title3.weight(.semibold) : .headline
+            )
+            MarqueeText(
+                text: player.nowPlaying?.artistName ?? "Play something in Cider",
+                font: large ? .title3 : .subheadline
+            )
+            .foregroundStyle(.white.opacity(0.6))
         }
     }
 
@@ -132,7 +134,7 @@ struct NowPlayingView: View {
     // MARK: - Controls
 
     private var controls: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 22) {
             if mode == .artwork {
                 HStack(spacing: 12) {
                     titleBlock(large: true)
@@ -149,21 +151,21 @@ struct NowPlayingView: View {
     }
 
     private var transport: some View {
-        HStack(spacing: 56) {
+        HStack(spacing: 40) {
             Button { player.previous() } label: {
-                Image(systemName: "backward.fill").font(.system(size: 32))
+                Image(systemName: "backward.fill").font(.system(size: 34))
             }
             Button { player.togglePlay() } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 44))
-                    .frame(width: 56)
+                    .font(.system(size: 48))
+                    .frame(width: 60)
                     .contentTransition(.symbolEffect(.replace))
             }
             Button { player.next() } label: {
-                Image(systemName: "forward.fill").font(.system(size: 32))
+                Image(systemName: "forward.fill").font(.system(size: 34))
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TransportButtonStyle())
     }
 
     private var bottomBar: some View {
@@ -202,6 +204,20 @@ struct NowPlayingView: View {
         .buttonStyle(.plain)
         .opacity(enabled ? 1 : 0.35)
         .disabled(!enabled)
+    }
+}
+
+/// Apple Music's transport buttons: no background, but a soft highlight and
+/// a small squeeze while pressed.
+struct TransportButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(10)
+            .background(
+                Circle().fill(.white.opacity(configuration.isPressed ? 0.22 : 0))
+            )
+            .scaleEffect(configuration.isPressed ? 0.9 : 1)
+            .animation(.snappy(duration: 0.18), value: configuration.isPressed)
     }
 }
 

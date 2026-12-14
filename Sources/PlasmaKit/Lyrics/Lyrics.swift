@@ -15,6 +15,12 @@ public struct LyricSyllable: Hashable, Sendable {
         self.end = end
     }
 
+    /// Notes held at least this long get the lift and glow; shorter ones only
+    /// have the colour sweep, so a fast line doesn't bounce.
+    public static let longNoteThreshold = 1.0
+
+    public var isLongNote: Bool { end - begin >= Self.longNoteThreshold }
+
     /// 0 before the syllable starts, 1 once it has been sung.
     public func progress(at time: Double) -> Double {
         if time <= begin { return 0 }

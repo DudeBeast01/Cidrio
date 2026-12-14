@@ -261,7 +261,9 @@ private struct SyllableView: View {
 
     var body: some View {
         let progress = syllable.progress(at: time)
-        let lift = sin(progress * .pi)
+        // Only held notes float and glow, easing up and back down. Short
+        // syllables just get the colour sweep, so the line stays still.
+        let lift = syllable.isLongNote ? sin(progress * .pi) : 0
         Text(syllable.text)
             .font(font)
             .foregroundStyle(.white.opacity(0.4 * emphasis))
@@ -271,9 +273,10 @@ private struct SyllableView: View {
                     .foregroundStyle(.white.opacity(emphasis))
                     .fixedSize()
                     .mask(alignment: .leading) { sweep(progress) }
-                    .shadow(color: .white.opacity(0.45 * lift), radius: 8)
+                    .shadow(color: .white.opacity(0.5 * lift), radius: 9)
             }
-            .offset(y: -3 * lift)
+            .scaleEffect(1 + 0.04 * lift, anchor: .bottom)
+            .offset(y: -2 * lift)
     }
 
     private func sweep(_ progress: Double) -> LinearGradient {

@@ -3,6 +3,7 @@ import PlasmaKit
 
 struct RootView: View {
     @State private var showNowPlaying = false
+    @Namespace private var playerSpace
 
     var body: some View {
         TabView {
@@ -18,34 +19,39 @@ struct RootView: View {
             Tab("Library", systemImage: "music.note.square.stack.fill") {
                 LibraryView()
             }
-            Tab("Search", systemImage: "magnifyingglass", role: .search) {
+            Tab("Search", systemImage: "magnifyingglass") {
                 SearchView()
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
-            MiniPlayer { showNowPlaying = true }
+            MiniPlayer(space: playerSpace) { showNowPlaying = true }
         }
         .sheet(isPresented: $showNowPlaying) {
+            // Opens out of the mini player's artwork, as in Apple Music.
             NowPlayingView()
+                .navigationTransition(.zoom(sourceID: "nowPlaying", in: playerSpace))
         }
     }
 }
 
 struct MiniPlayer: View {
     @Environment(PlayerStore.self) private var player
+    let space: Namespace.ID
     var onTap: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             ArtworkView(artwork: player.nowPlaying?.artwork, pixelSize: 120, cornerRadius: 8)
                 .frame(width: 34, height: 34)
+                .matchedTransitionSource(id: "nowPlaying", in: space)
 
-            Text(player.nowPlaying?.displayName ?? "Not Playing")
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-
-            Spacer(minLength: 8)
+            // When the bar collapses there is little room, so a long title
+            // shows its start and scrolls instead of ending in "…".
+            MarqueeText(
+                text: player.nowPlaying?.displayName ?? "Not Playing",
+                font: .subheadline.weight(.semibold)
+            )
 
             Button {
                 player.togglePlay()
