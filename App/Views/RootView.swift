@@ -1,8 +1,7 @@
 import SwiftUI
-import JackdawKit
+import PlasmaKit
 
 struct RootView: View {
-    @Environment(PlayerStore.self) private var player
     @State private var showNowPlaying = false
 
     var body: some View {
@@ -10,11 +9,8 @@ struct RootView: View {
             Tab("Home", systemImage: "house.fill") {
                 HomeView()
             }
-            Tab("Library", systemImage: "books.vertical.fill") {
+            Tab("Library", systemImage: "music.note.square.stack.fill") {
                 LibraryView()
-            }
-            Tab("Devices", systemImage: "desktopcomputer") {
-                DevicesView()
             }
             Tab("Search", systemImage: "magnifyingglass", role: .search) {
                 SearchView()
@@ -67,6 +63,24 @@ struct MiniPlayer: View {
     }
 }
 
+/// The round button in the corner of every tab (where Apple Music has your
+/// account). It opens the list of computers.
+struct AccountButton: View {
+    @State private var showDevices = false
+
+    var body: some View {
+        Button {
+            showDevices = true
+        } label: {
+            Image(systemName: "desktopcomputer")
+        }
+        .accessibilityLabel("Computers")
+        .sheet(isPresented: $showDevices) {
+            DevicesView()
+        }
+    }
+}
+
 /// Shown on screens that need a connection.
 struct NotConnectedView: View {
     @Environment(PlayerStore.self) private var player
@@ -80,7 +94,7 @@ struct NotConnectedView: View {
             } else if player.link == .connecting {
                 Text("Connecting to your computer…")
             } else {
-                Text("Open the Devices tab to pair with Cider on your computer.")
+                Text("Tap the computer button to pair with Cider.")
             }
         }
     }

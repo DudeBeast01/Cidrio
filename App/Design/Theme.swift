@@ -1,5 +1,5 @@
 import SwiftUI
-import JackdawKit
+import PlasmaKit
 
 extension Color {
     /// `RRGGBB`, with or without a leading `#`.
@@ -15,12 +15,14 @@ extension Color {
     }
 }
 
-enum Theme {
-    static let violet = Color(hex: "6D3BFF")
-    static let magenta = Color(hex: "FF3D81")
-    static let ink = Color(hex: "120A2A")
+// All Liquid Glass use goes through these helpers, so the look can be tuned
+// (or the API adjusted) in one place.
+extension View {
+    func glassCircle(tint: Color? = nil, interactive: Bool = true) -> some View {
+        glassEffect(glass(tint: tint, interactive: interactive), in: .circle)
+    }
 
-    static func glass(tint: Color? = nil, interactive: Bool = false) -> Glass {
+    private func glass(tint: Color?, interactive: Bool) -> Glass {
         var glass = Glass.regular
         if let tint { glass = glass.tint(tint) }
         if interactive { glass = glass.interactive() }
@@ -28,27 +30,11 @@ enum Theme {
     }
 }
 
-// All Liquid Glass use goes through these three helpers, so the look can be
-// tuned (or the API adjusted) in one place.
-extension View {
-    func glassCapsule(tint: Color? = nil, interactive: Bool = false) -> some View {
-        glassEffect(Theme.glass(tint: tint, interactive: interactive), in: .capsule)
-    }
-
-    func glassCircle(tint: Color? = nil, interactive: Bool = true) -> some View {
-        glassEffect(Theme.glass(tint: tint, interactive: interactive), in: .circle)
-    }
-
-    func glassCard(cornerRadius: CGFloat = 24, tint: Color? = nil) -> some View {
-        glassEffect(Theme.glass(tint: tint), in: .rect(cornerRadius: cornerRadius))
-    }
-}
-
-/// Album art with a gradient placeholder.
+/// Album art, with a plain placeholder while it loads.
 struct ArtworkView: View {
     let artwork: Artwork?
     var pixelSize: Int = 600
-    var cornerRadius: CGFloat = 12
+    var cornerRadius: CGFloat = 8
 
     var body: some View {
         AsyncImage(url: artwork?.imageURL(size: pixelSize)) { phase in
@@ -57,19 +43,19 @@ struct ArtworkView: View {
                 image.resizable().scaledToFill()
             default:
                 ZStack {
-                    LinearGradient(
-                        colors: [Theme.violet.opacity(0.9), Theme.magenta.opacity(0.9)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
+                    Color(.systemGray5)
                     Image(systemName: "music.note")
                         .font(.title2)
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(.secondary)
                 }
             }
         }
         .aspectRatio(1, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(.primary.opacity(0.08), lineWidth: 0.5)
+        }
     }
 }
 
@@ -78,8 +64,10 @@ struct ArtworkView: View {
 struct AmbientBackground: View {
     var colors: [Color]
 
+    private static let fallback = [Color(hex: "27456E"), Color(hex: "132A4A"), Color(hex: "0B1424")]
+
     private var mesh: [Color] {
-        let base = colors.isEmpty ? [Theme.violet, Theme.magenta, Theme.ink] : colors
+        let base = colors.isEmpty ? Self.fallback : colors
         return (0 ..< 9).map { base[$0 % base.count] }
     }
 

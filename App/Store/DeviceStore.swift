@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import JackdawKit
+import PlasmaKit
 
 /// The list of saved computers plus network discovery.
 @Observable
@@ -69,7 +69,7 @@ final class DeviceStore {
         discovered = found
         isScanning = false
         if found.isEmpty {
-            scanNote = "Nothing answered. Make sure Cider is open on the same Wi-Fi with its API enabled, and that Jackdaw is allowed to use the local network in Settings."
+            scanNote = "Nothing answered. Make sure Cider is open on the same Wi-Fi with its API enabled, and that Plasma is allowed to use the local network in Settings."
         }
     }
 }

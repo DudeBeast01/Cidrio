@@ -1,6 +1,6 @@
 # Cider protocol notes
 
-What Jackdaw relies on, and how sure we are. "Verified" means checked against
+What Plasma Remote relies on, and how sure we are. "Verified" means checked against
 the real library or multiple independent public sources; "assumed" means it
 should be confirmed against a real Cider.
 
@@ -43,10 +43,25 @@ so `AMAPIDecoding` unwraps `{data:[…]}` and `{data:{data:[…]}}`. Used for
 storefront, recently played, recommendations, library, search and lyrics
 (`syllable-lyrics`, falling back to `lyrics`, TTML in `attributes.ttml`).
 
+**Paging.** Lists (`/v1/me/library/recently-added`, `/v1/me/library/<section>`) return
+`next`, a path to request for the following page. Apple's `next` can drop the `limit`
+that was asked for, so `AppleMusicService.page(path:)` puts it back. Recently Added is
+requested 25 at a time, which is the API's maximum for that endpoint. The app keeps
+asking while the end of the list is on screen and stops when `next` is missing.
+Verified against the mock server only.
+
+**Lyrics TTML.** Plasma Remote reads the shape Apple documents for syllable-timed lyrics:
+`<p begin end ttm:agent>` per line, `<span begin end>` per syllable (spans with no
+space between them are one word), `ttm:role="x-bg"` for background vocals, and
+`x-translation` / `x-roman` spans skipped. The second distinct `ttm:agent` is shown on
+the right; agent `v1000` (everyone) stays on the left. Gaps of five seconds or more,
+including a long intro, become an instrumental interlude. Checked against hand-written
+TTML in that shape, not against a real response.
+
 ## Pairing: what is NOT known
 
-- The payload inside Cider's pairing QR code isn't publicly documented. Jackdaw's
+- The payload inside Cider's pairing QR code isn't publicly documented. Plasma Remote's
   `PairingPayloadParser` accepts JSON, URLs and `host[:port]` and rejects
   anything else.
 - Whether Cider offers an in-app "Allow this device" request flow, and its
-  endpoint, wasn't found. Jackdaw uses a manually created token instead.
+  endpoint, wasn't found. Plasma Remote uses a manually created token instead.

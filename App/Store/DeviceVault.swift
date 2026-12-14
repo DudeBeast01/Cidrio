@@ -1,13 +1,13 @@
 import Foundation
 import Security
-import JackdawKit
+import PlasmaKit
 
 /// Saved computers live in UserDefaults; their access tokens live in the
 /// Keychain.
 enum DeviceVault {
-    private static let devicesKey = "jackdaw.devices"
-    private static let activeKey = "jackdaw.activeDevice"
-    private static let keychainService = "jackdaw.token"
+    private static let devicesKey = "plasma.devices"
+    private static let activeKey = "plasma.activeDevice"
+    private static let keychainService = "plasma.token"
 
     static func loadDevices() -> [CiderEndpoint] {
         guard let data = UserDefaults.standard.data(forKey: devicesKey) else { return [] }

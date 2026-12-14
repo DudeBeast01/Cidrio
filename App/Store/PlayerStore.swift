@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import JackdawKit
+import PlasmaKit
 
 /// Everything the player screens show, kept in sync with Cider over its
 /// Socket.IO events (with REST polling as a safety net).
@@ -41,6 +41,12 @@ final class PlayerStore {
 
     var isConnected: Bool {
         link == .live || link == .polling
+    }
+
+    /// Changes when the app connects to a computer, or switches computers, so
+    /// browse screens know to reload.
+    var browseKey: UUID? {
+        isConnected ? device?.id : nil
     }
 
     // MARK: - Connection
@@ -273,6 +279,15 @@ final class PlayerStore {
         }
     }
 
+    /// Whether `resource` is the song that is playing.
+    func isCurrent(_ resource: AMResource) -> Bool {
+        guard let playing = nowPlaying?.playParams else { return false }
+        let playingIDs = [playing.id, playing.catalogId].compactMap { $0 }
+        let params = resource.attributes?.playParams
+        let ids = [resource.id, params?.id, params?.catalogId].compactMap { $0 }
+        return ids.contains { playingIDs.contains($0) }
+    }
+
     /// The items after the playing one.
     var upNext: [AMResource] {
         let start = (currentQueueIndex ?? -1) + 1
@@ -354,6 +369,11 @@ final class PlayerStore {
         let newValue = !(nowPlaying?.inFavorites ?? false)
         nowPlaying?.inFavorites = newValue
         run { try await $0.setRating(newValue ? 1 : 0) }
+    }
+
+    func suggestLess() {
+        nowPlaying?.inFavorites = false
+        run { try await $0.setRating(-1) }
     }
 
     func addToLibrary() {

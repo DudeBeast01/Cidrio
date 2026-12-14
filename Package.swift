@@ -1,23 +1,23 @@
 // swift-tools-version: 5.9
 import PackageDescription
 
-// JackdawKit holds everything that doesn't need a screen: the Cider protocol
+// PlasmaKit holds everything that doesn't need a screen: the Cider protocol
 // client, discovery, pairing and lyrics parsing. It only depends on Foundation,
 // so it is unit-tested on CI without a simulator.
 let package = Package(
-    name: "JackdawKit",
+    name: "PlasmaKit",
     platforms: [
         .iOS(.v17),
         .macOS(.v14),
     ],
     products: [
-        .library(name: "JackdawKit", targets: ["JackdawKit"]),
+        .library(name: "PlasmaKit", targets: ["PlasmaKit"]),
     ],
     targets: [
-        .target(name: "JackdawKit"),
+        .target(name: "PlasmaKit"),
         .testTarget(
-            name: "JackdawKitTests",
-            dependencies: ["JackdawKit"]
+            name: "PlasmaKitTests",
+            dependencies: ["PlasmaKit"]
         ),
     ]
 )

@@ -1,10 +1,11 @@
 import SwiftUI
 import VisionKit
-import JackdawKit
+import PlasmaKit
 
 struct DevicesView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(DeviceStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
 
     @State private var editing: AddDeviceView.Draft?
     @State private var showScanner = false
@@ -18,6 +19,9 @@ struct DevicesView: View {
             }
             .navigationTitle("Devices")
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Done") { dismiss() }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button {

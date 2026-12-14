@@ -124,20 +124,9 @@ public final class CiderClient: @unchecked Sendable {
         return NowPlayingParser.parse(data)
     }
 
-    public func isPlaying() async throws -> Bool {
-        let (data, _) = try await send("GET", "\(Self.playback)/is-playing")
-        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return false }
-        if let b = object["is_playing"] as? Bool { return b }
-        if let b = object["isPlaying"] as? Bool { return b }
-        return false
-    }
-
     // MARK: - Transport controls
 
-    public func play() async throws { try await command("play") }
-    public func pause() async throws { try await command("pause") }
     public func playPause() async throws { try await command("playpause") }
-    public func stop() async throws { try await command("stop") }
     public func next() async throws { try await command("next") }
     public func previous() async throws { try await command("previous") }
 
@@ -156,12 +145,12 @@ public final class CiderClient: @unchecked Sendable {
 
     public func shuffleMode() async throws -> Int? {
         let (data, _) = try await send("GET", "\(Self.playback)/shuffle-mode")
-        return JSONValue.firstNumber(in: data, preferredKeys: ["value", "shuffleMode"]).map { Int($0) }
+        return JSONValue.firstNumber(in: data, preferredKeys: ["value", "shuffleMode"]).flatMap { Int(finite: $0) }
     }
 
     public func repeatMode() async throws -> Int? {
         let (data, _) = try await send("GET", "\(Self.playback)/repeat-mode")
-        return JSONValue.firstNumber(in: data, preferredKeys: ["value", "repeatMode"]).map { Int($0) }
+        return JSONValue.firstNumber(in: data, preferredKeys: ["value", "repeatMode"]).flatMap { Int(finite: $0) }
     }
 
     public func toggleShuffle() async throws { try await command("toggle-shuffle") }
@@ -182,10 +171,6 @@ public final class CiderClient: @unchecked Sendable {
 
     public func playItem(href: String) async throws {
         try await command("play-item-href", body: ["href": href])
-    }
-
-    public func playURL(_ url: String) async throws {
-        try await command("play-url", body: ["url": url])
     }
 
     public func playNext(type: String, id: String) async throws {
@@ -216,10 +201,6 @@ public final class CiderClient: @unchecked Sendable {
 
     public func removeQueueItem(at index: Int) async throws {
         try await command("queue/remove-by-index", body: ["index": index + Self.queueIndexBase])
-    }
-
-    public func clearQueue() async throws {
-        try await command("queue/clear-queue")
     }
 
     // MARK: - Apple Music API passthrough

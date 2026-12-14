@@ -18,7 +18,7 @@ extension KeyedDecodingContainer {
 
     func lenientInt(_ key: Key) -> Int? {
         if let i = try? decodeIfPresent(Int.self, forKey: key) { return i }
-        if let d = try? decodeIfPresent(Double.self, forKey: key), d.isFinite { return Int(d) }
+        if let d = try? decodeIfPresent(Double.self, forKey: key), let i = Int(finite: d) { return i }
         if let s = try? decodeIfPresent(String.self, forKey: key) { return Int(s) }
         return nil
     }
@@ -66,8 +66,8 @@ enum JSONValue {
     }
 
     static func int(_ any: Any?) -> Int? {
-        guard let d = double(any), d.isFinite else { return nil }
-        return Int(d)
+        guard let d = double(any) else { return nil }
+        return Int(finite: d)
     }
 
     /// First number found in a JSON document: either the document itself, or
@@ -86,5 +86,13 @@ enum JSONValue {
             if let n = double(value) { return n }
         }
         return nil
+    }
+}
+
+extension Int {
+    /// Nil for NaN, infinity and numbers too large for an `Int`, where `Int(_:)` would trap.
+    init?(finite value: Double) {
+        guard value.isFinite, abs(value) < 9.0e18 else { return nil }
+        self = Int(value)
     }
 }

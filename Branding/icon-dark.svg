@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B1426"/>
+      <stop offset="1" stop-color="#03060D"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="0.38" cy="0.3" r="0.85">
+      <stop offset="0" stop-color="#B5E0FF"/>
+      <stop offset="0.4" stop-color="#2F94FF"/>
+      <stop offset="1" stop-color="#0A47D6"/>
+    </radialGradient>
+    <radialGradient id="shine" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="60"/>
+    </filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <circle cx="512" cy="512" r="320" fill="#0A84FF" opacity="0.5" filter="url(#glow)"/>
+  <circle cx="512" cy="512" r="270" fill="url(#orb)"/>
+  <ellipse cx="428" cy="396" rx="120" ry="84" fill="url(#shine)" transform="rotate(-28 428 396)"/>
+</svg>

@@ -6,17 +6,6 @@ public enum PlaybackEvent: Equatable, Sendable {
     case stateChanged(state: String, attributes: MediaAttributes?)
     case timeChanged(current: Double, duration: Double?, isPlaying: Bool?)
     case other(type: String)
-
-    public var isPlayingHint: Bool? {
-        switch self {
-        case .stateChanged(let state, _):
-            return state == "playing"
-        case .timeChanged(_, _, let isPlaying):
-            return isPlaying
-        default:
-            return nil
-        }
-    }
 }
 
 public enum PlaybackEventParser {

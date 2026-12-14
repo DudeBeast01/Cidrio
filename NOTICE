@@ -1,4 +1,4 @@
-Jackdaw
+Plasma Remote
 Copyright 2026 DudeBeast01 and contributors
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
@@ -6,14 +6,19 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 Third-party notes
 -----------------
 * Cider, Apple Music, Apple, iPhone, Liquid Glass and SF Symbols are trademarks
-  or property of their respective owners. Jackdaw is not affiliated with or
-  endorsed by them. Jackdaw uses only Cider's local API behaviour as
-  publicly documented; it contains no Cider, Cider Remote or Squirkle Connect
-  source code or assets.
+  or property of their respective owners. Plasma Remote is not affiliated with or
+  endorsed by them. It uses only Cider's local API behaviour as publicly
+  documented; it contains no Cider, Cider Remote or Squirkle Connect source
+  code or assets.
+* The interface follows Apple Music's layout and interaction conventions using
+  standard iOS components. It does not include Apple Music's icon, logo,
+  wordmark or other assets.
 * SF Symbols are referenced by name at runtime and are not redistributed. Apple's
   licence permits their use inside apps for Apple platforms but not in app icons
-  or logos; Jackdaw's icon and mark (Branding/) are original artwork.
+  or logos; Plasma Remote's icon (Branding/) is original artwork.
 * Tools/mock-cider depends on socket.io (MIT) and ws (MIT), installed from npm and
   used only for development.
-* The name "Jackdaw" is a placeholder and has not been trademark-searched. Check
-  for conflicts before publishing under it.
+* "Plasma" is also the name of KDE's desktop environment, and "KDE" and "Plasma"
+  are trademarks of KDE e.V. Plasma Remote is unrelated to it. The name has not
+  been trademark-searched, so check for conflicts before publishing under it
+  (the App Store in particular).

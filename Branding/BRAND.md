@@ -1,17 +1,16 @@
-# Jackdaw brand
+# Plasma Remote brand
 
-**Idea:** a plug seating into a glass socket: connecting your phone to your music.
-The name nods to the audio *jack*, and to the bird that collects shiny things.
+Simple on purpose: one blue orb.
 
 | Token | Value |
 |---|---|
-| Ink | `#120A2A` |
-| Violet | `#6D3BFF` |
-| Magenta (accent) | `#FF3D81` |
-| Peach (glow) | `#FFB36B` |
+| Accent (light) | `#007AFF` |
+| Accent (dark) | `#0A84FF` |
 
-- `icon.svg`: full app icon (1024², square, no alpha when rendered).
-- `mark.svg`: the glyph alone, for headers and docs.
-- `make-icons.sh` re-renders `icon-1024.png` and updates the asset catalog.
+- `icon-light.svg`: the light icon, a blue orb on a white-to-pale-blue field.
+- `icon-dark.svg`: the dark icon, a brighter orb with a glow on deep navy.
+- `make-icons.sh` renders both into the asset catalog (`AppIcon.png` and `AppIcon-Dark.png`, 1024², no alpha). iOS switches between them with the system appearance.
+- The Home Screen name is **Plasma**; the project name is **Plasma Remote**.
+- The accent lives in `App/Resources/Assets.xcassets/AccentColor.colorset`, so the whole app follows it.
 
 All artwork is original. Don't use SF Symbols in the icon or logo (Apple's licence).

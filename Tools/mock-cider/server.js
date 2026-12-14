@@ -15,8 +15,6 @@ const TOKEN = arg('token', '');
 
 const art = (bg) => ({
   url: 'https://example.invalid/art/{w}x{h}bb.jpg',
-  width: 3000,
-  height: 3000,
   bgColor: bg,
   textColor1: 'ffffff',
   textColor2: 'e6d9ff',
@@ -43,7 +41,7 @@ const library = [
   song('1001', 'Patch Cable', 'The Operators', 'Switchboard', 214000, '2b1a66'),
   song('1002', 'Glass Hours', 'Liquid Static', 'Refraction', 187000, '7a2bd8'),
   song('1003', 'Late Night Relay', 'The Operators', 'Switchboard', 241000, 'c2306b'),
-  song('1004', 'Jackdaw', 'Halcyon Wire', 'Collector', 199000, '1c5f8a'),
+  song('1004', 'Night Signal', 'Halcyon Wire', 'Collector', 199000, '1c5f8a'),
 ];
 
 const state = {
@@ -56,11 +54,30 @@ const state = {
   favorite: false,
 };
 
-const ttml = `<tt xmlns:ttm="http://www.w3.org/ns/ttml#metadata"><body><div>
-<p begin="0:02.000" end="0:06.000"><span begin="0:02.000" end="0:03.500">Plug</span> <span begin="0:03.500" end="0:05.000">me</span> <span begin="0:05.000" end="0:06.000">in</span></p>
-<p begin="0:06.500" end="0:10.000">Line-synced second line</p>
-<p begin="0:10.500" end="0:14.000">And a third for good measure</p>
+// Shaped like Apple's syllable-timed TTML: two singers, background vocals,
+// and a long gap that should turn into the three-dot interlude.
+const ttml = `<tt xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xmlns:itunes="http://music.apple.com/lyric-ttml-internal"><head><metadata><ttm:agent type="person" xml:id="v1"/><ttm:agent type="person" xml:id="v2"/></metadata></head><body><div>
+<p begin="0:08.000" end="0:12.000" ttm:agent="v1"><span begin="0:08.000" end="0:08.500">Plug</span> <span begin="0:08.500" end="0:09.200">me</span> <span begin="0:09.200" end="0:10.000">in</span> <span begin="0:10.000" end="0:10.600">and</span> <span begin="0:10.600" end="0:11.200">light</span><span begin="0:11.200" end="0:11.700">en</span> <span begin="0:11.700" end="0:12.000">up</span></p>
+<p begin="0:12.500" end="0:16.500" ttm:agent="v2"><span begin="0:12.500" end="0:13.300">Every</span> <span begin="0:13.300" end="0:14.000">wire</span> <span begin="0:14.000" end="0:14.800">is</span> <span begin="0:14.800" end="0:16.500">singing</span><span ttm:role="x-bg"><span begin="0:15.200" end="0:15.800">(oh</span> <span begin="0:15.800" end="0:16.500">yeah)</span></span></p>
+<p begin="0:17.000" end="0:21.000" ttm:agent="v1">Line-synced lines work too</p>
+<p begin="0:34.000" end="0:38.000" ttm:agent="v1"><span begin="0:34.000" end="0:35.000">After</span> <span begin="0:35.000" end="0:35.800">the</span> <span begin="0:35.800" end="0:38.000">break</span></p>
 </div></body></tt>`;
+
+const recent = Array.from({ length: 60 }, (_, i) => {
+  const id = `l.${1000 + i}`;
+  const hex = (n) => (n % 256).toString(16).padStart(2, '0');
+  return {
+    id,
+    type: 'library-albums',
+    href: `/v1/me/library/albums/${id}`,
+    attributes: {
+      name: `Recently Added ${i + 1}`,
+      artistName: i % 2 ? 'Liquid Static' : 'The Operators',
+      artwork: art(`${hex(i * 37)}${hex(i * 61 + 40)}${hex(i * 83 + 90)}`),
+      playParams: { id, kind: 'album', isLibrary: true },
+    },
+  };
+});
 
 const current = () => library[state.index];
 const info = () => ({
@@ -68,7 +85,6 @@ const info = () => ({
   info: {
     ...current().attributes,
     currentPlaybackTime: state.position,
-    remainingTime: current().attributes.durationInMillis / 1000 - state.position,
     inFavorites: state.favorite ? 1 : 0,
     inLibrary: false,
   },
@@ -97,6 +113,15 @@ function amapi(path) {
         ] } },
       }],
     };
+  }
+  if (path.startsWith('/v1/me/library/recently-added')) {
+    const query = new URL(path, 'http://x').searchParams;
+    const offset = Number(query.get('offset') || 0);
+    const limit = Math.min(Number(query.get('limit') || 25), 25);
+    const body = { data: recent.slice(offset, offset + limit) };
+    // Like Apple, `next` doesn't repeat the limit.
+    if (offset + limit < recent.length) body.next = `/v1/me/library/recently-added?offset=${offset + limit}`;
+    return body;
   }
   return { data: library };
 }
@@ -179,4 +204,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { server, io };
+module.exports = { server, io, amapi, recent };

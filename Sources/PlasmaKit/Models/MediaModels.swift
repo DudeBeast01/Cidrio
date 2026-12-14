@@ -3,25 +3,22 @@ import Foundation
 public struct PlayParams: Decodable, Hashable, Sendable {
     public var id: String?
     public var kind: String?
-    public var isLibrary: Bool?
     public var catalogId: String?
 
-    public init(id: String? = nil, kind: String? = nil, isLibrary: Bool? = nil, catalogId: String? = nil) {
+    public init(id: String? = nil, kind: String? = nil, catalogId: String? = nil) {
         self.id = id
         self.kind = kind
-        self.isLibrary = isLibrary
         self.catalogId = catalogId
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, isLibrary, catalogId
+        case id, kind, catalogId
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = c.lenientString(.id)
         kind = c.lenient(String.self, .kind)
-        isLibrary = c.lenientBool(.isLibrary)
         catalogId = c.lenientString(.catalogId)
     }
 }
@@ -37,23 +34,18 @@ public struct MediaAttributes: Decodable, Hashable, Sendable {
     public var artwork: Artwork?
     public var durationInMillis: Int?
     public var trackNumber: Int?
-    public var trackCount: Int?
     public var genreNames: [String]?
     public var releaseDate: String?
     public var playParams: PlayParams?
     public var hasLyrics: Bool?
-    public var contentRating: String?
     public var audioTraits: [String]?
     public var titleForDisplay: String?
     public var ttml: String?
 
     // Live playback state (only present on the now-playing item).
     public var currentPlaybackTime: Double?
-    public var remainingTime: Double?
     public var inFavorites: Bool?
     public var inLibrary: Bool?
-    public var shuffleMode: Int?
-    public var repeatMode: Int?
 
     public init(
         name: String? = nil,
@@ -63,21 +55,16 @@ public struct MediaAttributes: Decodable, Hashable, Sendable {
         artwork: Artwork? = nil,
         durationInMillis: Int? = nil,
         trackNumber: Int? = nil,
-        trackCount: Int? = nil,
         genreNames: [String]? = nil,
         releaseDate: String? = nil,
         playParams: PlayParams? = nil,
         hasLyrics: Bool? = nil,
-        contentRating: String? = nil,
         audioTraits: [String]? = nil,
         titleForDisplay: String? = nil,
         ttml: String? = nil,
         currentPlaybackTime: Double? = nil,
-        remainingTime: Double? = nil,
         inFavorites: Bool? = nil,
-        inLibrary: Bool? = nil,
-        shuffleMode: Int? = nil,
-        repeatMode: Int? = nil
+        inLibrary: Bool? = nil
     ) {
         self.name = name
         self.artistName = artistName
@@ -86,29 +73,23 @@ public struct MediaAttributes: Decodable, Hashable, Sendable {
         self.artwork = artwork
         self.durationInMillis = durationInMillis
         self.trackNumber = trackNumber
-        self.trackCount = trackCount
         self.genreNames = genreNames
         self.releaseDate = releaseDate
         self.playParams = playParams
         self.hasLyrics = hasLyrics
-        self.contentRating = contentRating
         self.audioTraits = audioTraits
         self.titleForDisplay = titleForDisplay
         self.ttml = ttml
         self.currentPlaybackTime = currentPlaybackTime
-        self.remainingTime = remainingTime
         self.inFavorites = inFavorites
         self.inLibrary = inLibrary
-        self.shuffleMode = shuffleMode
-        self.repeatMode = repeatMode
     }
 
     private enum CodingKeys: String, CodingKey {
         case name, artistName, albumName, curatorName, artwork
-        case durationInMillis, trackNumber, trackCount, genreNames, releaseDate
-        case playParams, hasLyrics, contentRating, audioTraits, title, ttml
-        case currentPlaybackTime, remainingTime, inFavorites, inLibrary
-        case shuffleMode, repeatMode
+        case durationInMillis, trackNumber, genreNames, releaseDate
+        case playParams, hasLyrics, audioTraits, title, ttml
+        case currentPlaybackTime, inFavorites, inLibrary
     }
 
     private enum TitleKeys: String, CodingKey {
@@ -124,20 +105,15 @@ public struct MediaAttributes: Decodable, Hashable, Sendable {
         artwork = c.lenient(Artwork.self, .artwork)
         durationInMillis = c.lenientInt(.durationInMillis)
         trackNumber = c.lenientInt(.trackNumber)
-        trackCount = c.lenientInt(.trackCount)
         genreNames = c.lenient([String].self, .genreNames)
         releaseDate = c.lenient(String.self, .releaseDate)
         playParams = c.lenient(PlayParams.self, .playParams)
         hasLyrics = c.lenientBool(.hasLyrics)
-        contentRating = c.lenient(String.self, .contentRating)
         audioTraits = c.lenient([String].self, .audioTraits)
         ttml = c.lenient(String.self, .ttml)
         currentPlaybackTime = c.lenientDouble(.currentPlaybackTime)
-        remainingTime = c.lenientDouble(.remainingTime)
         inFavorites = c.lenientBool(.inFavorites)
         inLibrary = c.lenientBool(.inLibrary)
-        shuffleMode = c.lenientInt(.shuffleMode)
-        repeatMode = c.lenientInt(.repeatMode)
 
         // Recommendations carry `title: { stringForDisplay: "..." }`; some
         // payloads use a plain string instead.
@@ -154,6 +130,15 @@ public struct MediaAttributes: Decodable, Hashable, Sendable {
 
     public var duration: Double? {
         durationInMillis.map { Double($0) / 1000 }
+    }
+
+    /// "Dolby Atmos", "Hi-Res Lossless" or "Lossless" when the song offers it.
+    public var qualityBadge: String? {
+        let traits = Set((audioTraits ?? []).map { $0.lowercased() })
+        if traits.contains("atmos") { return "Dolby Atmos" }
+        if traits.contains("hi-res-lossless") { return "Hi-Res Lossless" }
+        if traits.contains("lossless") { return "Lossless" }
+        return nil
     }
 
     /// The identifier used to look a song up in the Apple Music catalog.
@@ -231,10 +216,6 @@ public struct AMResource: Decodable, Hashable, Identifiable, Sendable {
         if t.contains("station") { return .station }
         if t.contains("music-video") { return .musicVideo }
         return .other
-    }
-
-    public var isLibrary: Bool {
-        (type ?? "").hasPrefix("library-") || attributes?.playParams?.isLibrary == true
     }
 
     public var title: String {

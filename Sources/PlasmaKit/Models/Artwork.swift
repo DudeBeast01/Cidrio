@@ -6,8 +6,6 @@ import Foundation
 /// what drives the ambient background in the Now Playing screen.
 public struct Artwork: Decodable, Hashable, Sendable {
     public var url: String?
-    public var width: Int?
-    public var height: Int?
     public var bgColor: String?
     public var textColor1: String?
     public var textColor2: String?
@@ -16,8 +14,6 @@ public struct Artwork: Decodable, Hashable, Sendable {
 
     public init(
         url: String? = nil,
-        width: Int? = nil,
-        height: Int? = nil,
         bgColor: String? = nil,
         textColor1: String? = nil,
         textColor2: String? = nil,
@@ -25,8 +21,6 @@ public struct Artwork: Decodable, Hashable, Sendable {
         textColor4: String? = nil
     ) {
         self.url = url
-        self.width = width
-        self.height = height
         self.bgColor = bgColor
         self.textColor1 = textColor1
         self.textColor2 = textColor2
@@ -35,14 +29,12 @@ public struct Artwork: Decodable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case url, width, height, bgColor, textColor1, textColor2, textColor3, textColor4
+        case url, bgColor, textColor1, textColor2, textColor3, textColor4
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         url = c.lenient(String.self, .url)
-        width = c.lenientInt(.width)
-        height = c.lenientInt(.height)
         bgColor = c.lenient(String.self, .bgColor)
         textColor1 = c.lenient(String.self, .textColor1)
         textColor2 = c.lenient(String.self, .textColor2)

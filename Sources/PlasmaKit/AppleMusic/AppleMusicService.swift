@@ -27,8 +27,20 @@ public enum LibrarySection: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var path: String {
+    public var path: String {
         "/v1/me/library/\(rawValue)?limit=100"
+    }
+}
+
+/// One page of a paged Apple Music API list.
+public struct ResourcePage: Sendable {
+    public var items: [AMResource]
+    /// The path of the next page, or nil on the last one.
+    public var next: String?
+
+    public init(items: [AMResource], next: String?) {
+        self.items = items
+        self.next = next
     }
 }
 
@@ -58,21 +70,15 @@ public actor AppleMusicService {
 
     public func homeShelves() async -> [Shelf] {
         async let recentlyPlayed = try? client.amapi("/v1/me/recent/played?limit=10")
-        async let recentlyAdded = try? client.amapi("/v1/me/library/recently-added?limit=15")
         async let recommendations = try? client.amapi("/v1/me/recommendations?limit=8")
 
-        var shelves: [Shelf] = []
-
-        if let page = await recentlyPlayed, !page.data.isEmpty {
-            shelves.append(Shelf(id: "recent", title: "Recently Played", items: page.data))
-        }
-
+        var recommended: [Shelf] = []
         if let page = await recommendations {
             for (index, recommendation) in page.data.enumerated() {
                 let items = recommendation.contents ?? []
                 guard !items.isEmpty else { continue }
                 let title = recommendation.attributes?.displayName ?? ""
-                shelves.append(Shelf(
+                recommended.append(Shelf(
                     id: "rec-\(index)-\(recommendation.id)",
                     title: title.isEmpty ? "Made for You" : title,
                     items: items
@@ -80,18 +86,40 @@ public actor AppleMusicService {
             }
         }
 
-        if let page = await recentlyAdded, !page.data.isEmpty {
-            shelves.append(Shelf(id: "added", title: "Recently Added", items: page.data))
+        // Like Apple Music: the first picks, then what you played, then the rest.
+        var shelves = Array(recommended.prefix(1))
+        if let page = await recentlyPlayed, !page.data.isEmpty {
+            shelves.append(Shelf(id: "recent", title: "Recently Played", items: page.data))
         }
+        shelves.append(contentsOf: recommended.dropFirst())
 
         return shelves
     }
 
     // MARK: - Library
 
-    /// Follows `next` links for up to `maxPages` pages (100 items each).
-    public func library(_ section: LibrarySection, maxPages: Int = 5) async throws -> [AMResource] {
-        try await collect(path: section.path, maxPages: maxPages)
+    /// The library's recently added albums and playlists, newest first.
+    public static let recentlyAddedPath = "/v1/me/library/recently-added?limit=25"
+
+    /// Loads one page. Apple's `next` link can drop the `limit` that was asked
+    /// for, which would shrink every later page, so it is carried over.
+    public func page(path: String) async throws -> ResourcePage {
+        let page = try await client.amapi(path)
+        return ResourcePage(items: page.data, next: page.next.map { Self.carryingLimit($0, from: path) })
+    }
+
+    static func carryingLimit(_ next: String, from path: String) -> String {
+        guard !next.contains("limit="), let limit = queryValue("limit", in: path) else { return next }
+        return next + (next.contains("?") ? "&" : "?") + "limit=" + limit
+    }
+
+    static func queryValue(_ name: String, in path: String) -> String? {
+        guard let query = path.split(separator: "?", maxSplits: 1).dropFirst().first else { return nil }
+        for pair in query.split(separator: "&") {
+            let parts = pair.split(separator: "=", maxSplits: 1)
+            if parts.count == 2, parts[0] == name { return String(parts[1]) }
+        }
+        return nil
     }
 
     func collect(path: String, maxPages: Int) async throws -> [AMResource] {
@@ -101,7 +129,7 @@ public actor AppleMusicService {
         while let current = nextPath, pages < maxPages {
             let page = try await client.amapi(current)
             items.append(contentsOf: page.data)
-            nextPath = page.next
+            nextPath = page.next.map { Self.carryingLimit($0, from: current) }
             pages += 1
         }
         return items

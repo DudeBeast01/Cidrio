@@ -2,7 +2,7 @@
   "name": "mock-cider",
   "private": true,
   "version": "0.1.0",
-  "description": "A fake Cider API (REST + Socket.IO) for developing Jackdaw without Cider running.",
+  "description": "A fake Cider API (REST + Socket.IO) for developing Plasma Remote without Cider running.",
   "license": "Apache-2.0",
   "scripts": {
     "start": "node server.js",

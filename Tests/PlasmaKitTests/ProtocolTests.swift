@@ -1,5 +1,5 @@
 import XCTest
-@testable import JackdawKit
+@testable import PlasmaKit
 
 final class SocketCodecTests: XCTestCase {
     func testOpenPacket() {
@@ -179,17 +179,111 @@ final class LyricsTests: XCTestCase {
         let lyrics = TTMLParser.parse(ttml)
         XCTAssertEqual(lyrics?.lines.map(\.text), ["Hello there", "Second line"])
         XCTAssertEqual(lyrics?.isWordSynced, false)
+        XCTAssertEqual(lyrics?.isTimed, true)
         XCTAssertEqual(lyrics?.currentLineIndex(at: 4), 1)
         XCTAssertNil(lyrics?.currentLineIndex(at: 0))
     }
 
-    func testWordSyncedWithBackgroundVocalsSkipped() {
-        let ttml = #"""
-        <tt xmlns:ttm="x"><body><div><p begin="0:01.000" end="0:03.000"><span begin="0:01.000" end="0:01.500">Hello</span> <span begin="0:01.500" end="0:02.000">world</span><span ttm:role="x-bg"><span begin="0:02.000" end="0:02.500">(ooh)</span></span></p></div></body></tt>
-        """#
+    func testPlainTextHasNoTiming() {
+        let ttml = "<tt><body><div><p>First</p><p>Second</p></div></body></tt>"
         let lyrics = TTMLParser.parse(ttml)
-        XCTAssertEqual(lyrics?.lines.first?.text, "Hello world")
-        XCTAssertEqual(lyrics?.lines.first?.words.count, 2)
-        XCTAssertEqual(lyrics?.isWordSynced, true)
+        XCTAssertEqual(lyrics?.lines.map(\.text), ["First", "Second"])
+        XCTAssertEqual(lyrics?.isTimed, false)
+        XCTAssertNil(lyrics?.currentLineIndex(at: 10))
+    }
+
+    func testSyllablesGroupIntoWordsAndBackgroundVocalsAreKept() throws {
+        let ttml = #"""
+        <tt xmlns:ttm="x"><body><div><p begin="1.0" end="4.0"><span begin="1.0" end="1.4">Hel</span><span begin="1.4" end="2.0">lo</span> <span begin="2.0" end="3.0">world</span><span ttm:role="x-bg"><span begin="3.0" end="3.5">(oh</span> <span begin="3.5" end="4.0">yeah)</span></span></p></div></body></tt>
+        """#
+        let lyrics = try XCTUnwrap(TTMLParser.parse(ttml))
+        let line = try XCTUnwrap(lyrics.lines.first)
+        XCTAssertEqual(lyrics.isWordSynced, true)
+        XCTAssertEqual(line.text, "Hello world")
+        XCTAssertEqual(line.words.map(\.text), ["Hello", "world"])
+        XCTAssertEqual(line.words[0].syllables.map(\.text), ["Hel", "lo"])
+        XCTAssertEqual(line.background.map(\.text), ["oh", "yeah"])
+        XCTAssertEqual(line.backgroundText, "oh yeah")
+        XCTAssertEqual(line.end, 4.0)
+    }
+
+    func testDuetSecondVoiceAndGroupVoice() throws {
+        let ttml = #"""
+        <tt xmlns:ttm="x"><body><div>
+        <p begin="1.0" end="2.0" ttm:agent="v1">One</p>
+        <p begin="2.0" end="3.0" ttm:agent="v2">Two</p>
+        <p begin="3.0" end="4.0" ttm:agent="v1000">Together</p>
+        <p begin="4.0" end="5.0" ttm:agent="v1">Three</p>
+        </div></body></tt>
+        """#
+        let lyrics = try XCTUnwrap(TTMLParser.parse(ttml))
+        XCTAssertEqual(lyrics.lines.map(\.isSecondVoice), [false, true, false, false])
+    }
+
+    func testTranslationSpansAreIgnored() throws {
+        let ttml = #"<tt xmlns:ttm="x"><body><div><p begin="1.0" end="2.0"><span begin="1.0" end="2.0">Bonjour</span><span ttm:role="x-translation">Hello</span></p></div></body></tt>"#
+        let lyrics = try XCTUnwrap(TTMLParser.parse(ttml))
+        XCTAssertEqual(lyrics.lines.map(\.text), ["Bonjour"])
+    }
+
+    func testInterludesFillLongGaps() throws {
+        let ttml = #"<tt><body><div><p begin="8.0" end="10.0">Late start</p><p begin="11.0" end="12.0">Close behind</p><p begin="30.0" end="32.0">After a break</p></div></body></tt>"#
+        let lyrics = try XCTUnwrap(TTMLParser.parse(ttml))
+        XCTAssertEqual(lyrics.lines.map(\.isInterlude), [true, false, false, true, false])
+        XCTAssertEqual(lyrics.lines[0].begin, 0)
+        XCTAssertEqual(lyrics.lines[0].end, 8)
+        XCTAssertEqual(lyrics.lines[3].begin, 12)
+        XCTAssertEqual(lyrics.lines[3].end, 30)
+        XCTAssertEqual(lyrics.lines.map(\.id), [0, 1, 2, 3, 4])
+        // During the break the interlude is the current line.
+        XCTAssertEqual(lyrics.currentLineIndex(at: 20), 3)
+    }
+
+    func testUntimedLineInTimedSongStartsWhenThePreviousOneEnds() throws {
+        let ttml = #"<tt><body><div><p begin="1.0" end="3.0">A</p><p>B</p><p begin="9.0" end="10.0">C</p></div></body></tt>"#
+        let lyrics = try XCTUnwrap(TTMLParser.parse(ttml))
+        XCTAssertEqual(lyrics.lines.map(\.text), ["A", "B", "C"])
+        XCTAssertEqual(lyrics.lines.map(\.begin), [1, 3, 9])
+    }
+
+    func testOverlappingLinesAreBothActive() throws {
+        let ttml = #"<tt><body><div><p begin="1.0" end="5.0">Long</p><p begin="3.0" end="4.0">Overlap</p></div></body></tt>"#
+        let lyrics = try XCTUnwrap(TTMLParser.parse(ttml))
+        XCTAssertEqual(lyrics.activeIndices(at: 3.5), [0, 1])
+        XCTAssertEqual(lyrics.activeIndices(at: 5.5), [1])
+    }
+
+    func testSyllableProgress() {
+        let syllable = LyricSyllable(text: "la", begin: 2, end: 4)
+        XCTAssertEqual(syllable.progress(at: 1), 0)
+        XCTAssertEqual(syllable.progress(at: 3), 0.5)
+        XCTAssertEqual(syllable.progress(at: 9), 1)
+        XCTAssertEqual(LyricSyllable(text: "x", begin: 2, end: 2).progress(at: 2.1), 1)
+    }
+}
+
+final class PagingTests: XCTestCase {
+    func testNextLinkKeepsTheRequestedLimit() {
+        let path = "/v1/me/library/recently-added?limit=25"
+        XCTAssertEqual(
+            AppleMusicService.carryingLimit("/v1/me/library/recently-added?offset=25", from: path),
+            "/v1/me/library/recently-added?offset=25&limit=25"
+        )
+        XCTAssertEqual(
+            AppleMusicService.carryingLimit("/v1/me/library/recently-added?offset=25&limit=25", from: path),
+            "/v1/me/library/recently-added?offset=25&limit=25"
+        )
+        XCTAssertEqual(AppleMusicService.carryingLimit("/v1/x", from: "/v1/x"), "/v1/x")
+        XCTAssertEqual(AppleMusicService.carryingLimit("/v1/x", from: "/v1/x?limit=10"), "/v1/x?limit=10")
+    }
+}
+
+final class QualityBadgeTests: XCTestCase {
+    func testBadgePrefersTheRichestFormat() {
+        XCTAssertEqual(MediaAttributes(audioTraits: ["lossless", "atmos"]).qualityBadge, "Dolby Atmos")
+        XCTAssertEqual(MediaAttributes(audioTraits: ["lossless", "hi-res-lossless"]).qualityBadge, "Hi-Res Lossless")
+        XCTAssertEqual(MediaAttributes(audioTraits: ["Lossless"]).qualityBadge, "Lossless")
+        XCTAssertNil(MediaAttributes(audioTraits: ["lossy-stereo"]).qualityBadge)
+        XCTAssertNil(MediaAttributes().qualityBadge)
     }
 }

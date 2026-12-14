@@ -1,9 +1,9 @@
-// Checks the exact frames Jackdaw's Swift Socket.IO client relies on against
+// Checks the exact frames Plasma's Swift Socket.IO client relies on against
 // the real socket.io server library. Prints the frames it saw so they can be
 // used as fixtures.
 const assert = require('assert');
 const WebSocket = require('ws');
-const { server } = require('./server');
+const { server, amapi, recent } = require('./server');
 
 function session(eio) {
   return new Promise((resolve, reject) => {
@@ -46,6 +46,19 @@ function session(eio) {
       assert.strictEqual(name, 'API:Playback');
       assert(payload.type.startsWith('playbackStatus.'), 'payload has a playbackStatus type');
     }
+
+    // Recently Added paging: follows `next` until it runs out, and sees every album once.
+    let path = '/v1/me/library/recently-added?limit=25';
+    const ids = [];
+    for (let pages = 0; path && pages < 10; pages++) {
+      const page = amapi(path);
+      ids.push(...page.data.map((a) => a.id));
+      path = page.next;
+    }
+    assert.strictEqual(ids.length, recent.length, 'paging reaches every album');
+    assert.strictEqual(new Set(ids).size, recent.length, 'no album repeats');
+    console.log(`\npaging: ${ids.length} albums over 3 pages`);
+
     console.log('\nwire test OK');
   } catch (e) {
     console.error(e);
