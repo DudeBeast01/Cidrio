@@ -16,8 +16,7 @@ enum ArtworkColor {
         }
         guard let url = artwork?.imageURL(size: 60) else { return nil }
         if let hit = cache[url] { return hit }
-        guard let (data, _) = try? await URLSession.shared.data(from: url),
-              let image = UIImage(data: data)?.cgImage,
+        guard let image = await ArtworkLoader.shared.image(for: url)?.cgImage,
               let hex = dominant(of: image) else { return nil }
         cache[url] = hex
         return hex

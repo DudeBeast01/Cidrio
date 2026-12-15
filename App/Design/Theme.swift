@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import PlasmaKit
 
 extension Color {
@@ -49,12 +50,15 @@ struct ArtworkView: View {
     var pixelSize: Int = 600
     var cornerRadius: CGFloat = 8
 
+    @State private var loaded: UIImage?
+
+    private var url: URL? { artwork?.imageURL(size: pixelSize) }
+
     var body: some View {
-        AsyncImage(url: artwork?.imageURL(size: pixelSize)) { phase in
-            switch phase {
-            case .success(let image):
-                image.resizable().scaledToFill()
-            default:
+        ZStack {
+            if let image = loaded ?? url.flatMap({ ArtworkLoader.shared.cached($0) }) {
+                Image(uiImage: image).resizable().scaledToFill()
+            } else {
                 ZStack {
                     Color(.systemGray5)
                     Image(systemName: "music.note")
@@ -62,6 +66,10 @@ struct ArtworkView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+        }
+        .task(id: url) {
+            guard let url else { loaded = nil; return }
+            loaded = await ArtworkLoader.shared.image(for: url)
         }
         .aspectRatio(1, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
