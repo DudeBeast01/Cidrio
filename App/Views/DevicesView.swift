@@ -9,6 +9,10 @@ struct DevicesView: View {
 
     @State private var editing: AddDeviceView.Draft?
     @State private var showScanner = false
+    @State private var pairing: DiscoveredCider?
+    /// Set when the person picks "Enter an Access Token Instead", and acted on
+    /// once the pairing sheet has finished closing.
+    @State private var manualEntry: DiscoveredCider?
 
     var body: some View {
         NavigationStack {
@@ -41,6 +45,14 @@ struct DevicesView: View {
             }
             .sheet(item: $editing) { draft in
                 AddDeviceView(draft: draft)
+            }
+            .sheet(item: $pairing, onDismiss: {
+                if let found = manualEntry {
+                    manualEntry = nil
+                    editing = AddDeviceView.Draft(host: found.host, port: found.port)
+                }
+            }) { found in
+                PairingSheet(found: found) { manualEntry = found }
             }
             .sheet(isPresented: $showScanner) {
                 ScannerSheet { text in
@@ -129,7 +141,8 @@ struct DevicesView: View {
             ForEach(store.newlyDiscovered) { found in
                 Button {
                     if found.needsToken {
-                        editing = AddDeviceView.Draft(host: found.host, port: found.port)
+                        // Cider shows an Allow prompt on the computer.
+                        pairing = found
                     } else {
                         let endpoint = CiderEndpoint(name: "Cider on \(found.host)", host: found.host, port: found.port)
                         store.save(endpoint, token: nil)
@@ -139,12 +152,12 @@ struct DevicesView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Cider on \(found.host)").foregroundStyle(.primary)
-                            Text(found.needsToken ? "Needs an access token" : "Ready to connect")
+                            Text(found.needsToken ? "Tap to request access" : "Ready to connect")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Image(systemName: found.needsToken ? "key.fill" : "plus.circle")
+                        Image(systemName: found.needsToken ? "lock.open" : "plus.circle")
                     }
                 }
             }

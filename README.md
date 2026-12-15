@@ -11,7 +11,7 @@ A native iPhone remote for [Cider](https://cider.sh). It finds Cider on your Wi-
 
 ## What it does
 
-- **Find Cider automatically.** Scans your Wi-Fi subnet for Cider's API, or add a computer by address, pasted link or QR code. Several computers can be saved; tokens are kept in the Keychain. The computer button at the top left of each main screen opens the list.
+- **Find Cider automatically.** Scans your Wi-Fi subnet for Cider's API; tap a computer under Nearby and Cider shows an Allow prompt on that computer, then Plasma connects (or add one by address, pasted link or QR code). Several computers can be saved; tokens are kept in the Keychain. The computer button at the top left of each main screen opens the list.
 - **Home.** Large "Top Picks" cards, then Recently Played and your recommendations, with See All pages.
 - **New and Radio.** New releases and charts, and radio stations, from the Apple Music catalog through Cider.
 - **Library.** Pinned albums (pin from the long-press menu), Playlists, Artists, Albums and Songs, then **Recently Added** as a two-column grid that keeps loading as you scroll, without a limit. Each category loads as you scroll and has search and sorting; searching or sorting loads the whole category first.

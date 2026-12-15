@@ -314,3 +314,80 @@ final class ChartsTests: XCTestCase {
         XCTAssertEqual(ChartsParser.shelves(from: Data(json.utf8)).first?.title, "Top Songs")
     }
 }
+
+final class PairingTests: XCTestCase {
+    private func raw(_ text: String) -> Data { Data(text.utf8) }
+
+    func testRequestIsAPostToTheAuthEndpoint() {
+        let bytes = PairingRequest.http(host: "192.168.1.9", port: 10767, appName: "Plasma Remote", scopes: [.playback, .queue])
+        let text = String(decoding: bytes, as: UTF8.self)
+        XCTAssertTrue(text.hasPrefix("POST /api/v2/auth/request HTTP/1.1\r\n"))
+        XCTAssertTrue(text.contains("Host: 192.168.1.9:10767\r\n"))
+        let body = text.components(separatedBy: "\r\n\r\n").last ?? ""
+        XCTAssertTrue(text.contains("Content-Length: \(body.utf8.count)\r\n"))
+        let object = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any]
+        XCTAssertEqual(object?["app_name"] as? String, "Plasma Remote")
+        XCTAssertEqual(object?["scopes"] as? [String], ["playback", "queue"])
+    }
+
+    func testResponseWithContentLength() {
+        let text = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 5\r\n\r\nhello"
+        let response = HTTPResponseParser.parse(raw(text))
+        XCTAssertEqual(response?.status, 200)
+        XCTAssertEqual(response?.headers["content-type"], "application/json")
+        XCTAssertEqual(response?.body, Data("hello".utf8))
+    }
+
+    func testResponseIsNilUntilTheBodyArrives() {
+        XCTAssertNil(HTTPResponseParser.parse(raw("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nhel")))
+        XCTAssertNil(HTTPResponseParser.parse(raw("HTTP/1.1 200 OK\r\nContent-Len")))
+    }
+
+    func testChunkedResponse() {
+        let text = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n6\r\n world\r\n0\r\n\r\n"
+        XCTAssertEqual(HTTPResponseParser.parse(raw(text))?.body, Data("hello world".utf8))
+        let partial = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n"
+        XCTAssertNil(HTTPResponseParser.parse(raw(partial)))
+    }
+
+    func testBodyWithoutLengthEndsWhenTheConnectionCloses() {
+        let text = "HTTP/1.1 200 OK\r\n\r\n{\"a\":1}"
+        XCTAssertNil(HTTPResponseParser.parse(raw(text)))
+        XCTAssertEqual(HTTPResponseParser.parse(raw(text), connectionClosed: true)?.body, Data("{\"a\":1}".utf8))
+    }
+
+    private func response(_ status: Int, _ body: String, headers: [String: String] = [:]) -> RawHTTPResponse {
+        RawHTTPResponse(status: status, headers: headers, body: Data(body.utf8))
+    }
+
+    func testApprovedReturnsTheToken() {
+        let result = PairingInterpreter.interpret(response(200, #"{"data":{"token":"abc123","scopes":["playback","queue"]}}"#))
+        XCTAssertEqual(result, .approved(token: "abc123", scopes: ["playback", "queue"]))
+    }
+
+    func testApprovedWithoutATokenFails() {
+        guard case .failed = PairingInterpreter.interpret(response(200, #"{"data":{}}"#)) else {
+            return XCTFail("expected a failure")
+        }
+    }
+
+    func testDeniedAndTimedOut() {
+        XCTAssertEqual(PairingInterpreter.interpret(response(403, #"{"error":{"code":"AUTH_REQUEST_DENIED"}}"#)), .denied)
+        XCTAssertEqual(PairingInterpreter.interpret(response(408, #"{"code":"AUTH_REQUEST_TIMEOUT"}"#)), .timedOut)
+    }
+
+    func testBusyAndCoolingDownMeanTryLater() {
+        XCTAssertEqual(
+            PairingInterpreter.interpret(response(429, #"{"error":"RATE_LIMITED"}"#, headers: ["retry-after": "30"])),
+            .tryLater(retryAfter: 30)
+        )
+        XCTAssertEqual(PairingInterpreter.interpret(response(409, "{}")), .tryLater(retryAfter: nil))
+    }
+
+    func testOtherErrorsAreReported() {
+        XCTAssertEqual(
+            PairingInterpreter.interpret(response(500, "not json")),
+            .failed("Cider answered with status 500.")
+        )
+    }
+}

@@ -66,6 +66,27 @@ the right; agent `v1000` (everyone) stays on the left. Gaps of five seconds or m
 including a long intro, become an instrumental interlude. Checked against hand-written
 TTML in that shape, not against a real response.
 
+## Pairing: requesting access
+
+Nearby computers that answer with 401/403 are paired the way Remote for Cider does it:
+Plasma sends `POST /api/v2/auth/request` with `{"app_name": "Plasma Remote", "scopes": [...]}`,
+Cider shows an Allow / Deny dialog on the computer, and the request stays open (up to
+two minutes) until someone answers. Allow returns `{"data": {"token", "scopes"}}`; the
+token is kept in the Keychain and sent as `apptoken`. Deny and timeout come back as
+`AUTH_REQUEST_DENIED` and `AUTH_REQUEST_TIMEOUT`; 409 or 429 (with `Retry-After`) means a
+dialog is already open or Plasma must wait. Plasma asks for `playback`, `queue`, `library`
+and `account` and never `audio`.
+
+Cider closes a connection that is idle for 30 seconds, even with the dialog showing, so
+the request goes over a raw TCP connection (`Network` framework) with an empty line sent
+every 10 seconds, which HTTP allows and Cider ignores. `URLSession` cannot do this.
+
+**Assumed, not run against a real Cider:** all of the above comes from that app's
+published code and docs, written up independently. Which scope gates
+`/api/v1/amapi/run-v3` is unknown; if browsing fails after pairing, add `audio` or check
+the scopes Cider reports. Cider may bind only to the computer's loopback address, in
+which case a port-forwarding helper on 10768 is needed (the scanner already tries it).
+
 ## Pairing: what is NOT known
 
 - The payload inside Cider's pairing QR code isn't publicly documented. Plasma Remote's
