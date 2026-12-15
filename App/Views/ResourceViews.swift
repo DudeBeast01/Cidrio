@@ -218,10 +218,18 @@ struct ResourceDetailView: View {
 
     private var isArtist: Bool { resource.kind == .artist }
 
-    /// The page takes a tint from the artwork's own background colour.
+    /// The page takes the artwork's own background colour, as in Apple Music,
+    /// whatever the system appearance. Without a colour it follows the system.
+    private var bgHex: String? { resource.attributes?.artwork?.bgColor }
+
     private var tint: Color {
-        let base = resource.attributes?.artwork?.bgColor.map { Color(hex: $0) } ?? Color(.systemBackground)
-        return base.mix(with: .black, by: colorScheme == .dark ? 0.6 : 0.2)
+        bgHex.map { Color(hex: $0) } ?? Color(.systemBackground)
+    }
+
+    /// Light artwork colours get dark text, everything else white text.
+    private var pageScheme: ColorScheme {
+        guard let bgHex else { return colorScheme }
+        return Color.brightness(hex: bgHex) > 0.7 ? .light : .dark
     }
 
     private var inLibrary: Bool {
@@ -250,7 +258,15 @@ struct ResourceDetailView: View {
                 }
             }
         }
-        .background { tint.ignoresSafeArea() }
+        .background {
+            LinearGradient(
+                colors: [tint.mix(with: .white, by: 0.06), tint],
+                startPoint: .top, endPoint: .bottom
+            )
+            .ignoresSafeArea()
+        }
+        .environment(\.colorScheme, pageScheme)
+        .toolbarColorScheme(pageScheme, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if !isArtist {
@@ -323,7 +339,8 @@ struct ResourceDetailView: View {
             Button { player.play(resource) } label: {
                 Label("Play", systemImage: "play.fill")
                     .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(Color(.systemBackground))
+                    // White Play button with the album colour on dark pages.
+                    .foregroundStyle(pageScheme == .dark ? tint : Color(.systemBackground))
                     .frame(width: 160, height: 52)
                     .background(Color.primary, in: .capsule)
             }

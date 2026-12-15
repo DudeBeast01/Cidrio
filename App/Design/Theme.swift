@@ -15,6 +15,19 @@ extension Color {
     }
 }
 
+extension Color {
+    /// Perceived brightness (0 dark ... 1 light) of an `RRGGBB` string.
+    static func brightness(hex: String) -> Double {
+        let cleaned = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        var value: UInt64 = 0
+        Scanner(string: cleaned).scanHexInt64(&value)
+        let r = Double((value >> 16) & 0xFF) / 255
+        let g = Double((value >> 8) & 0xFF) / 255
+        let b = Double(value & 0xFF) / 255
+        return 0.299 * r + 0.587 * g + 0.114 * b
+    }
+}
+
 // All Liquid Glass use goes through these helpers, so the look can be tuned
 // (or the API adjusted) in one place.
 extension View {
