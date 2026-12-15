@@ -150,7 +150,6 @@ private struct LyricsLines: View {
                 }
             }
         }
-        .padding(.horizontal, 28)
     }
 }
 
@@ -163,7 +162,7 @@ private struct LyricLineRow: View, Equatable {
     let time: Double
     let relaxed: Bool
 
-    @ScaledMetric(relativeTo: .largeTitle) private var fontSize: CGFloat = 32
+    @ScaledMetric(relativeTo: .largeTitle) private var fontSize: CGFloat = 36
 
     static func == (lhs: LyricLineRow, rhs: LyricLineRow) -> Bool {
         lhs.distance == rhs.distance

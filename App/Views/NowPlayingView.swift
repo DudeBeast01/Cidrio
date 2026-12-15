@@ -22,29 +22,31 @@ struct NowPlayingView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                // Full screen has no sheet to swipe away, so the grabber is a
-                // button (swiping down also closes it with the zoom transition).
-                Button { dismiss() } label: {
-                    Capsule()
-                        .fill(.white.opacity(0.4))
-                        .frame(width: 40, height: 5)
-                        .padding(.vertical, 12)
-                        .padding(.horizontal, 40)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close Player")
-                .padding(.bottom, 2)
-
+                grabber
                 content
                 controls
             }
-            .padding(.horizontal, 28)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 32)
+            .padding(.bottom, 20)
         }
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showDevices) { DevicesView() }
+    }
+
+    /// Full screen has no sheet to swipe away, so the grabber is a button
+    /// (swiping down also closes it with the zoom transition).
+    private var grabber: some View {
+        Button { dismiss() } label: {
+            Capsule()
+                .fill(.white.opacity(0.35))
+                .frame(width: 60, height: 4)
+                .padding(.vertical, 8)
+                .padding(.horizontal, 40)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close Player")
     }
 
     // MARK: - Content
@@ -54,12 +56,14 @@ struct NowPlayingView: View {
         switch mode {
         case .artwork:
             VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                ArtworkView(artwork: player.nowPlaying?.artwork, pixelSize: 1000, cornerRadius: 14)
+                // Full width while playing; paused, it shrinks toward its top
+                // edge, as in Apple Music.
+                ArtworkView(artwork: player.nowPlaying?.artwork, pixelSize: 1000, cornerRadius: 4)
+                    .aspectRatio(1, contentMode: .fit)
                     .matchedGeometryEffect(id: "artwork", in: artworkSpace)
-                    .scaleEffect(player.isPlaying ? 1 : 0.86)
-                    .shadow(color: .black.opacity(0.35), radius: 30, y: 18)
-                    .animation(.spring(response: 0.5, dampingFraction: 0.75), value: player.isPlaying)
+                    .scaleEffect(player.isPlaying ? 1 : 0.756, anchor: .top)
+                    .shadow(color: .black.opacity(player.isPlaying ? 0.35 : 0.2), radius: 24, y: 14)
+                    .animation(.spring(response: 0.5, dampingFraction: 0.78), value: player.isPlaying)
                 Spacer(minLength: 0)
             }
             .frame(maxHeight: .infinity)
@@ -80,100 +84,107 @@ struct NowPlayingView: View {
 
     /// The small artwork row that replaces the big artwork behind lyrics and the queue.
     private var header: some View {
-        HStack(spacing: 12) {
-            ArtworkView(artwork: player.nowPlaying?.artwork, pixelSize: 200, cornerRadius: 8)
-                .frame(width: 56, height: 56)
+        HStack(spacing: 14) {
+            ArtworkView(artwork: player.nowPlaying?.artwork, pixelSize: 240, cornerRadius: 9)
+                .frame(width: 72, height: 72)
                 .matchedGeometryEffect(id: "artwork", in: artworkSpace)
-            titleBlock(large: false)
-            Spacer(minLength: 0)
+            titleBlock(size: 20)
             actionButtons
         }
     }
 
-    private func titleBlock(large: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func titleBlock(size: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             MarqueeText(
                 text: player.nowPlaying?.displayName ?? "Not Playing",
-                font: large ? .title3.weight(.semibold) : .headline
+                font: .system(size: size, weight: .semibold)
             )
             MarqueeText(
                 text: player.nowPlaying?.artistName ?? "Play something in Cider",
-                font: large ? .title3 : .subheadline
+                font: .system(size: size)
             )
             .foregroundStyle(.white.opacity(0.6))
         }
     }
 
+    /// Plain star and three dots, with no backgrounds, as in Apple Music.
     private var actionButtons: some View {
-        GlassEffectContainer(spacing: 10) {
-            HStack(spacing: 10) {
-                Button {
-                    player.toggleFavorite()
-                } label: {
-                    Image(systemName: (player.nowPlaying?.inFavorites ?? false) ? "star.fill" : "star")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 36, height: 36)
-                }
-                .buttonStyle(.plain)
-                .glassCircle()
-
-                Menu {
-                    Button {
-                        player.addToLibrary()
-                    } label: {
-                        Label("Add to Library", systemImage: "plus")
-                    }
-                    .disabled(player.nowPlaying?.inLibrary == true)
-                    Button {
-                        player.suggestLess()
-                    } label: {
-                        Label("Suggest Less Like This", systemImage: "hand.thumbsdown")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 36, height: 36)
-                }
-                .buttonStyle(.plain)
-                .glassCircle()
+        HStack(spacing: 12) {
+            Button {
+                player.toggleFavorite()
+            } label: {
+                Image(systemName: (player.nowPlaying?.inFavorites ?? false) ? "star.fill" : "star")
+                    .font(.system(size: 24))
+                    .frame(width: 36, height: 36)
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Favourite")
+
+            Menu {
+                Button {
+                    player.addToLibrary()
+                } label: {
+                    Label("Add to Library", systemImage: "plus")
+                }
+                .disabled(player.nowPlaying?.inLibrary == true)
+                Button {
+                    player.suggestLess()
+                } label: {
+                    Label("Suggest Less Like This", systemImage: "hand.thumbsdown")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 22, weight: .bold))
+                    .frame(width: 36, height: 36)
+            }
+            .accessibilityLabel("More")
         }
+        .fixedSize()
     }
 
     // MARK: - Controls
 
+    /// Spaced to match Apple Music's player from the bottom up, so the
+    /// controls sit in the same place whether artwork, lyrics or the queue
+    /// is showing.
     private var controls: some View {
-        VStack(spacing: 22) {
+        VStack(spacing: 0) {
             if mode == .artwork {
                 HStack(spacing: 12) {
-                    titleBlock(large: true)
-                    Spacer(minLength: 0)
+                    titleBlock(size: 22)
                     actionButtons
                 }
+                .padding(.bottom, 19)
             }
             ScrubberView()
             transport
+                .padding(.top, 26)
             VolumeRow()
+                .padding(.top, 46)
             bottomBar
+                .padding(.top, 16)
         }
         .padding(.top, 16)
     }
 
     private var transport: some View {
-        HStack(spacing: 40) {
+        HStack {
             Button { player.previous() } label: {
                 Image(systemName: "backward.fill").font(.system(size: 34))
             }
+            Spacer()
             Button { player.togglePlay() } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 48))
-                    .frame(width: 60)
+                    .font(.system(size: 46))
+                    .frame(width: 44)
                     .contentTransition(.symbolEffect(.replace))
             }
+            Spacer()
             Button { player.next() } label: {
                 Image(systemName: "forward.fill").font(.system(size: 34))
             }
         }
+        .padding(.horizontal, 28)
         .buttonStyle(TransportButtonStyle())
     }
 
@@ -189,7 +200,7 @@ struct NowPlayingView: View {
             Spacer()
             bottomButton("list.bullet", active: mode == .queue) { toggle(.queue) }
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, 28)
     }
 
     private func toggle(_ target: Mode) {
@@ -198,6 +209,7 @@ struct NowPlayingView: View {
         }
     }
 
+    /// An icon that sits in a light circle while its view is open.
     private func bottomButton(
         _ symbol: String,
         active: Bool = false,
@@ -206,9 +218,11 @@ struct NowPlayingView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.title3)
-                .frame(width: 56, height: 40)
-                .background(active ? Color.white.opacity(0.25) : Color.clear, in: .rect(cornerRadius: 10))
+                .font(.system(size: 21))
+                .foregroundStyle(active ? Color.black.opacity(0.55) : Color.white.opacity(0.62))
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(active ? Color.white.opacity(0.45) : Color.clear))
+                .frame(width: 44, height: 44)
         }
         .buttonStyle(.plain)
         .opacity(enabled ? 1 : 0.35)
@@ -243,12 +257,12 @@ struct ThinSlider: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.3))
+                Capsule().fill(.white.opacity(0.22))
                 Capsule()
-                    .fill(.white.opacity(0.9))
+                    .fill(.white.opacity(0.62))
                     .frame(width: geometry.size.width * min(max(value, 0), 1))
             }
-            .frame(height: dragging ? 12 : 6)
+            .frame(height: dragging ? 12 : 7)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             .gesture(
@@ -296,21 +310,22 @@ struct ScrubberView: View {
                         }
                     }
                 )
-                HStack {
-                    Text(formatTime(position))
-                    Spacer()
+                ZStack {
+                    HStack {
+                        Text(formatTime(position))
+                        Spacer()
+                        Text("\u{2212}" + formatTime(max(0, duration - position)))
+                    }
                     if let badge = player.nowPlaying?.qualityBadge {
                         Text(badge)
-                            .font(.caption2.weight(.bold))
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(.white.opacity(0.25), in: .rect(cornerRadius: 4))
+                            .font(.system(size: 15, weight: .semibold))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 5)
+                            .background(.white.opacity(0.14), in: .rect(cornerRadius: 9))
                     }
-                    Spacer()
-                    Text("-" + formatTime(max(0, duration - position)))
                 }
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.white.opacity(0.6))
+                .font(.system(size: 16, weight: .medium).monospacedDigit())
+                .foregroundStyle(.white.opacity(0.5))
             }
         }
     }
@@ -321,15 +336,17 @@ struct VolumeRow: View {
 
     var body: some View {
         @Bindable var player = player
-        HStack(spacing: 10) {
+        HStack(spacing: 4) {
             Image(systemName: "speaker.fill")
+                .frame(width: 22, alignment: .leading)
             ThinSlider(value: $player.volume) { editing in
                 if !editing { player.commitVolume() }
             }
             Image(systemName: "speaker.wave.3.fill")
+                .frame(width: 28, alignment: .trailing)
         }
-        .font(.footnote)
-        .foregroundStyle(.white.opacity(0.7))
+        .font(.system(size: 15))
+        .foregroundStyle(.white.opacity(0.5))
     }
 }
 

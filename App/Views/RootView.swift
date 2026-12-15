@@ -19,7 +19,7 @@ struct RootView: View {
             Tab("Library", systemImage: "music.note.square.stack.fill") {
                 LibraryView()
             }
-            Tab("Search", systemImage: "magnifyingglass") {
+            Tab("Search", systemImage: "magnifyingglass", role: .search) {
                 SearchView()
             }
         }
@@ -37,39 +37,55 @@ struct RootView: View {
 
 struct MiniPlayer: View {
     @Environment(PlayerStore.self) private var player
+    /// Inline when the tab bar has collapsed around the player, expanded when
+    /// it sits above the bar.
+    @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     let space: Namespace.ID
     var onTap: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             ArtworkView(artwork: player.nowPlaying?.artwork, pixelSize: 120, cornerRadius: 8)
-                .frame(width: 34, height: 34)
+                .frame(width: 36, height: 36)
                 .matchedTransitionSource(id: "nowPlaying", in: space)
 
-            // When the bar collapses there is little room, so a long title
-            // shows its start and scrolls instead of ending in "…".
-            MarqueeText(
-                text: player.nowPlaying?.displayName ?? "Not Playing",
-                font: .subheadline.weight(.semibold)
-            )
+            // Title over artist, both in full strength, as in Apple Music.
+            // With little room, a long line shows its start and scrolls
+            // instead of ending in "\u{2026}".
+            VStack(alignment: .leading, spacing: 0) {
+                MarqueeText(
+                    text: player.nowPlaying?.displayName ?? "Not Playing",
+                    font: .system(size: 16, weight: .semibold)
+                )
+                MarqueeText(
+                    text: player.nowPlaying?.artistName ?? "",
+                    font: .system(size: 16)
+                )
+            }
 
             Button {
                 player.togglePlay()
             } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.title3)
-                    .frame(width: 36, height: 36)
+                    .font(.system(size: 22))
+                    .frame(width: 40, height: 40)
             }
-            Button {
-                player.next()
-            } label: {
-                Image(systemName: "forward.fill")
-                    .font(.title3)
-                    .frame(width: 36, height: 36)
+            .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+
+            // The collapsed bar only has room for play and pause.
+            if placement != .inline {
+                Button {
+                    player.next()
+                } label: {
+                    Image(systemName: "forward.fill")
+                        .font(.system(size: 22))
+                        .frame(width: 40, height: 40)
+                }
+                .accessibilityLabel("Next")
             }
         }
         .buttonStyle(.plain)
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
     }
