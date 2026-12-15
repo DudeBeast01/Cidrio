@@ -33,6 +33,9 @@ final class PlayerStore {
     var volume: Double = 0.5
     var lastError: String?
 
+    /// Called when the track, play state or position jumps, so the Lock
+    /// Screen, Live Activity and widget can follow.
+    @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored private var client: CiderClient?
     @ObservationIgnored private var session: Task<Void, Never>?
     @ObservationIgnored private var lyricsTask: Task<Void, Never>?
@@ -85,6 +88,7 @@ final class PlayerStore {
         queue = []
         lyrics = nil
         lyricsState = .idle
+        onChange?()
     }
 
     /// Called when the app returns to the foreground.
@@ -168,8 +172,11 @@ final class PlayerStore {
             if let info { adopt(info) }
         case .timeChanged(let current, let total, let playing):
             if let total, total > 0 { duration = total }
+            let drift = abs(current - position(at: Date()))
+            let flipped = playing != nil && playing != isPlaying
             if let playing { isPlaying = playing }
             reanchor(current)
+            if drift > 1.5 || flipped { onChange?() }
         case .other(let type):
             if type.lowercased().contains("queue") {
                 Task { await refreshQueue() }
@@ -194,6 +201,7 @@ final class PlayerStore {
         nowPlaying = merged
         if let total = merged.duration, total > 0 { duration = total }
         if let time = merged.currentPlaybackTime { reanchor(time) }
+        defer { onChange?() }
         if changed {
             reanchor(merged.currentPlaybackTime ?? 0)
             loadLyrics(for: merged)
@@ -214,6 +222,7 @@ final class PlayerStore {
     private func setPlaying(_ playing: Bool) {
         reanchor(position(at: Date()))
         isPlaying = playing
+        onChange?()
     }
 
     /// The playback position at `date`, extrapolated from the last update.
@@ -340,6 +349,7 @@ final class PlayerStore {
     func previous() { AppSettings.shared.tap(); run { try await $0.previous() } }
 
     func seek(to seconds: Double) {
+        defer { onChange?() }
         reanchor(seconds)
         run { try await $0.seek(to: seconds) }
     }

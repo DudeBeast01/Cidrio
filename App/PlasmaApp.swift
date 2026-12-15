@@ -14,10 +14,14 @@ struct PlasmaApp: App {
                 .environment(devices)
                 .environment(pinnedAlbums)
                 .task {
+                    NowPlayingCoordinator.shared.attach(player)
                     if AppSettings.shared.autoReconnect { player.autoConnect(using: devices) }
                 }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { player.resumeIfNeeded() }
+                    if phase == .active {
+                        player.resumeIfNeeded()
+                        NowPlayingCoordinator.shared.refresh()
+                    }
                 }
         }
     }

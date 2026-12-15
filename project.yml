@@ -9,7 +9,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
   PlasmaKit:
@@ -20,9 +20,16 @@ targets:
     platform: iOS
     sources:
       - path: App
+      - path: Shared
     dependencies:
       - package: PlasmaKit
         product: PlasmaKit
+      - target: PlasmaWidgets
+    entitlements:
+      path: Config/Plasma.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.io.github.dudebeast01.plasma
     info:
       path: Config/Info.plist
       properties:
@@ -39,10 +46,35 @@ targets:
         NSCameraUsageDescription: Plasma scans the QR code Cider shows when pairing.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        UIBackgroundModes:
+          - audio
+        NSSupportsLiveActivities: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.dudebeast01.plasma
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+  PlasmaWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared
+    info:
+      path: Config/WidgetsInfo.plist
+      properties:
+        CFBundleDisplayName: Plasma
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Config/PlasmaWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.io.github.dudebeast01.plasma
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dudebeast01.plasma.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
