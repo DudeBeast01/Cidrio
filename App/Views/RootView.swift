@@ -1,39 +1,31 @@
 import SwiftUI
 import PlasmaKit
 
-enum AppTab: Hashable {
-    case home, new, radio, library, search
-}
-
 struct RootView: View {
     @State private var showNowPlaying = false
-    @State private var selection: AppTab = .home
     @Namespace private var playerSpace
 
     var body: some View {
-        TabView(selection: $selection) {
-            Tab("Home", systemImage: "house.fill", value: AppTab.home) {
+        TabView {
+            Tab("Home", systemImage: "house.fill") {
                 HomeView()
             }
-            Tab("New", systemImage: "square.grid.2x2.fill", value: AppTab.new) {
+            Tab("New", systemImage: "square.grid.2x2.fill") {
                 NewView()
             }
-            Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: AppTab.radio) {
+            Tab("Radio", systemImage: "dot.radiowaves.left.and.right") {
                 RadioView()
             }
-            Tab("Library", systemImage: "music.note.square.stack.fill", value: AppTab.library) {
+            Tab("Library", systemImage: "music.note.square.stack.fill") {
                 LibraryView()
             }
-            // A normal tab, so Search sits in the bar with the others.
-            Tab("Search", systemImage: "magnifyingglass", value: AppTab.search) {
+            Tab("Search", systemImage: "magnifyingglass", role: .search) {
                 SearchView()
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
-            MiniPlayer(space: playerSpace, openSearch: { selection = .search }) {
-                showNowPlaying = true
-            }
+            MiniPlayer(space: playerSpace) { showNowPlaying = true }
         }
         .fullScreenCover(isPresented: $showNowPlaying) {
             // Opens out of the mini player's artwork, as in Apple Music.
@@ -49,8 +41,6 @@ struct MiniPlayer: View {
     /// it sits above the bar.
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     let space: Namespace.ID
-    /// Shown only while the bar is collapsed, when the Search tab is hidden.
-    var openSearch: () -> Void
     var onTap: () -> Void
 
     var body: some View {
@@ -82,16 +72,8 @@ struct MiniPlayer: View {
             }
             .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
 
-            // Collapsed, the bar shows only the open tab, so Search gets its
-            // own button here, and there is no room for next.
-            if placement == .inline {
-                Button(action: openSearch) {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 20, weight: .semibold))
-                        .frame(width: 40, height: 40)
-                }
-                .accessibilityLabel("Search")
-            } else {
+            // The collapsed bar only has room for play and pause.
+            if placement != .inline {
                 Button {
                     player.next()
                 } label: {
