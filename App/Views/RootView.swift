@@ -27,7 +27,7 @@ struct RootView: View {
         .tabViewBottomAccessory {
             MiniPlayer(space: playerSpace) { showNowPlaying = true }
         }
-        .sheet(isPresented: $showNowPlaying) {
+        .fullScreenCover(isPresented: $showNowPlaying) {
             // Opens out of the mini player's artwork, as in Apple Music.
             NowPlayingView()
                 .navigationTransition(.zoom(sourceID: "nowPlaying", in: playerSpace))

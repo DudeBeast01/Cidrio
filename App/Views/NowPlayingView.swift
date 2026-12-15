@@ -7,6 +7,7 @@ struct NowPlayingView: View {
     }
 
     @Environment(PlayerStore.self) private var player
+    @Environment(\.dismiss) private var dismiss
     @State private var mode: Mode = .artwork
     @State private var showDevices = false
     @Namespace private var artworkSpace
@@ -21,11 +22,19 @@ struct NowPlayingView: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 0) {
-                Capsule()
-                    .fill(.white.opacity(0.4))
-                    .frame(width: 40, height: 5)
-                    .padding(.top, 8)
-                    .padding(.bottom, 14)
+                // Full screen has no sheet to swipe away, so the grabber is a
+                // button (swiping down also closes it with the zoom transition).
+                Button { dismiss() } label: {
+                    Capsule()
+                        .fill(.white.opacity(0.4))
+                        .frame(width: 40, height: 5)
+                        .padding(.vertical, 12)
+                        .padding(.horizontal, 40)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close Player")
+                .padding(.bottom, 2)
 
                 content
                 controls
