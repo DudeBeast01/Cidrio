@@ -4,29 +4,52 @@ import PlasmaKit
 struct RootView: View {
     @State private var showNowPlaying = false
     @Namespace private var playerSpace
+    @State private var selection: RootTab = .home
+    /// True while the tab bar has shrunk around the mini player.
+    @State private var collapsed = false
+
+    enum RootTab: Hashable { case home, new, radio, library, search }
 
     var body: some View {
-        TabView {
-            Tab("Home", systemImage: "house.fill") {
+        TabView(selection: $selection) {
+            Tab("Home", systemImage: "house.fill", value: RootTab.home) {
                 HomeView()
             }
-            Tab("New", systemImage: "square.grid.2x2.fill") {
+            Tab("New", systemImage: "square.grid.2x2.fill", value: RootTab.new) {
                 NewView()
             }
-            Tab("Radio", systemImage: "dot.radiowaves.left.and.right") {
+            Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: RootTab.radio) {
                 RadioView()
             }
-            Tab("Library", systemImage: "music.note.square.stack.fill") {
+            Tab("Library", systemImage: "music.note.square.stack.fill", value: RootTab.library) {
                 LibraryView()
             }
-            Tab("Search", systemImage: "magnifyingglass", role: .search) {
+            // A normal tab, so Search sits inside the bar like Apple Music.
+            Tab("Search", systemImage: "magnifyingglass", value: RootTab.search) {
                 SearchView()
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
-            MiniPlayer(space: playerSpace) { showNowPlaying = true }
+            MiniPlayer(space: playerSpace, collapsed: $collapsed) { showNowPlaying = true }
         }
+        .overlay(alignment: .bottomTrailing) {
+            // When the bar shrinks, Search steps out as its own circle.
+            if collapsed && selection != .search {
+                Button { selection = .search } label: {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 20, weight: .medium))
+                        .frame(width: 52, height: 52)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .padding(.trailing, 20)
+                .padding(.bottom, 8)
+                .accessibilityLabel("Search")
+                .transition(.scale.combined(with: .opacity))
+            }
+        }
+        .animation(.smooth, value: collapsed)
         .fullScreenCover(isPresented: $showNowPlaying) {
             // Opens out of the mini player's artwork, as in Apple Music.
             NowPlayingView()
@@ -41,6 +64,7 @@ struct MiniPlayer: View {
     /// it sits above the bar.
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     let space: Namespace.ID
+    @Binding var collapsed: Bool
     var onTap: () -> Void
 
     var body: some View {
@@ -88,6 +112,9 @@ struct MiniPlayer: View {
         .padding(.horizontal, 14)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
+        // Leave room for the separate Search circle when collapsed.
+        .padding(.trailing, placement == .inline ? 56 : 0)
+        .onChange(of: placement == .inline, initial: true) { _, inline in collapsed = inline }
     }
 }
 
