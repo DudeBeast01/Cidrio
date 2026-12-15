@@ -7,6 +7,7 @@ struct RootView: View {
     @State private var selection: RootTab = .home
     /// True while the tab bar has shrunk around the mini player.
     @State private var collapsed = false
+    @Bindable private var settings = AppSettings.shared
 
     enum RootTab: Hashable { case home, new, radio, library, search }
 
@@ -35,6 +36,15 @@ struct RootView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
             MiniPlayer(space: playerSpace, collapsed: $collapsed) { showNowPlaying = true }
+        }
+        // On its own anchor so it can't clash with the player's cover.
+        .background {
+            Color.clear.fullScreenCover(isPresented: Binding(
+                get: { !settings.hasOnboarded },
+                set: { if !$0 { settings.hasOnboarded = true } }
+            )) {
+                OnboardingView { settings.hasOnboarded = true }
+            }
         }
         .fullScreenCover(isPresented: $showNowPlaying) {
             // Opens out of the mini player's artwork, as in Apple Music.

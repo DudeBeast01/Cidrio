@@ -17,13 +17,26 @@ final class ArtworkLoader {
     private init() {
         memory.countLimit = 400
         let config = URLSessionConfiguration.default
-        config.urlCache = URLCache(
+        urlCache = URLCache(
             memoryCapacity: 50 * 1024 * 1024,
             diskCapacity: 400 * 1024 * 1024
         )
+        config.urlCache = urlCache
         config.requestCachePolicy = .returnCacheDataElseLoad
         config.httpMaximumConnectionsPerHost = 8
         session = URLSession(configuration: config)
+    }
+
+    private let urlCache: URLCache
+
+    /// Forgets every saved image.
+    func clear() {
+        memory.removeAllObjects()
+        urlCache.removeAllCachedResponses()
+    }
+
+    var diskUsageText: String {
+        ByteCountFormatter.string(fromByteCount: Int64(urlCache.currentDiskUsage), countStyle: .file)
     }
 
     func cached(_ url: URL) -> UIImage? { memory.object(forKey: url as NSURL) }

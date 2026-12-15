@@ -374,7 +374,7 @@ struct ResourceDetailView: View {
                 .joined(separator: " \u{00B7} ")
             HStack(spacing: 4) {
                 if !text.isEmpty { Text(text) }
-                if let badge = attributes?.qualityBadge {
+                if AppSettings.shared.showQualityBadge, let badge = attributes?.qualityBadge {
                     if !text.isEmpty { Text("\u{00B7}") }
                     Image(systemName: "waveform")
                     Text(badge)

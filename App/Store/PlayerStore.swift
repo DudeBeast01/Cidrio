@@ -331,12 +331,13 @@ final class PlayerStore {
     }
 
     func togglePlay() {
+        AppSettings.shared.tap()
         setPlaying(!isPlaying)
         run { try await $0.playPause() }
     }
 
-    func next() { run { try await $0.next() } }
-    func previous() { run { try await $0.previous() } }
+    func next() { AppSettings.shared.tap(); run { try await $0.next() } }
+    func previous() { AppSettings.shared.tap(); run { try await $0.previous() } }
 
     func seek(to seconds: Double) {
         reanchor(seconds)

@@ -13,7 +13,9 @@ struct PlasmaApp: App {
                 .environment(player)
                 .environment(devices)
                 .environment(pinnedAlbums)
-                .task { player.autoConnect(using: devices) }
+                .task {
+                    if AppSettings.shared.autoReconnect { player.autoConnect(using: devices) }
+                }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { player.resumeIfNeeded() }
                 }

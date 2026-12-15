@@ -462,8 +462,9 @@ extension View {
     /// Puts the Devices button in the top-left toolbar slot.
     func devicesToolbar() -> some View {
         toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            ToolbarItemGroup(placement: .topBarLeading) {
                 DevicesButton()
+                SettingsButton()
             }
         }
     }

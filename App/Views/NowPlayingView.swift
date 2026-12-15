@@ -316,7 +316,7 @@ struct ScrubberView: View {
                         Spacer()
                         Text("\u{2212}" + formatTime(max(0, duration - position)))
                     }
-                    if let badge = player.nowPlaying?.qualityBadge {
+                    if AppSettings.shared.showQualityBadge, let badge = player.nowPlaying?.qualityBadge {
                         Text(badge)
                             .font(.system(size: 15, weight: .semibold))
                             .padding(.horizontal, 12)
