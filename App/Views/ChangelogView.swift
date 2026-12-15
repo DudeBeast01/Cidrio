@@ -3,6 +3,8 @@ import SwiftUI
 /// One release. Newest first in `Changelog.entries`.
 struct ChangelogEntry: Identifiable, Hashable {
     let version: String
+    /// A short headline shown on the banner.
+    var title: String = ""
     let authors: [String]
     var note: String? = nil
     var added: [String] = []
@@ -19,42 +21,27 @@ enum Changelog {
     /// Add each release at the top; the first gets the banner.
     static let entries: [ChangelogEntry] = [
         ChangelogEntry(
-            version: "0.2.0",
+            version: "1.0.0",
+            title: "Hello, Plasma",
             authors: ["DudeBeast01", "Claude"],
-            note: "Plasma 0.2.0 puts what's playing on your Lock Screen, in the Dynamic Island and on your Home Screen.",
+            note: "Plasma 1.0.0 is the first release: a remote for Cider that looks and feels like Apple Music, with your music on the Lock Screen and Home Screen too.",
             added: [
-                "A Live Activity on the Lock Screen and in the Dynamic Island, with artwork, a progress bar, previous, play/pause and next",
+                "Play, pause, skip, seek, volume and the queue for Cider on your computer",
+                "Nearby pairing: Plasma finds Cider on your network and asks it for access",
+                "Word-by-word lyrics that follow the song, with a lift on long held notes and dots for instrumental breaks",
+                "A full-screen player that opens out of the mini player",
+                "One bottom bar with the mini player above it and Search inside it, which splits into a tab button, the mini player and Search when you scroll down",
+                "Home, New, Radio, Library and Search tabs, with pinned albums and infinite scrolling",
+                "Album pages that take the colour of the artwork",
+                "Album art cached on your phone for faster loading",
+                "A Live Activity on the Lock Screen and in the Dynamic Island, with artwork, progress, previous, play/pause and next",
                 "The system's Now Playing card on the Lock Screen, with its own controls and scrubber",
                 "A Home Screen widget in small and medium sizes",
-                "Settings, with haptics, Lock Screen options, an image cache and a Themes section that is coming soon",
+                "Settings: haptics, Lock Screen options, image cache and a Themes section that is coming soon",
                 "A welcome tour the first time the app opens, which you can replay from Settings",
                 "This changelog",
-                "Album pages take the colour of the album's artwork",
-                "Album art is cached on your phone for faster loading",
-                "A bottom bar with Search inside it, which splits into a tab button, the mini player and Search when you scroll down",
-            ],
-            changed: [
-                "Instrumental dots only appear during the break itself",
-                "Library albums now get a page colour from their artwork",
-                "Fix: Search no longer flickers when the bar collapses",
-            ],
-            removed: [
-                "The system tab bar, replaced by Plasma's own bar",
             ],
             link: URL(string: repo + "/commits/initial-app")
-        ),
-        ChangelogEntry(
-            version: "0.1.0",
-            authors: ["DudeBeast01", "Claude"],
-            note: "The first release of Plasma, a remote for Cider that feels like Apple Music.",
-            added: [
-                "Play, pause, skip, seek, volume and the queue",
-                "Nearby pairing: Plasma finds Cider and asks it for access",
-                "Word-by-word lyrics that follow the song",
-                "A full-screen player that opens out of the mini player",
-                "A mini player that collapses with the tab bar",
-                "Home, New, Radio, Library and Search tabs, with pinned albums and infinite scrolling",
-            ]
         ),
     ]
 }
@@ -107,18 +94,39 @@ struct ChangelogView: View {
                 .foregroundStyle(.white)
                 .background(Color.accentColor.gradient)
 
-            Divider()
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Text(entry.title.isEmpty ? "Plasma \(entry.version)" : entry.title)
+                    Image(systemName: "chevron.forward").foregroundStyle(.secondary)
+                }
+                .font(.title2.weight(.semibold))
 
-            HStack(spacing: 8) {
-                Text("Plasma \(entry.version)")
-                Image(systemName: "chevron.forward").foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    if !entry.added.isEmpty { CountPill(count: entry.added.count, label: "added", colour: .green) }
+                    if !entry.changed.isEmpty { CountPill(count: entry.changed.count, label: "changed", colour: .orange) }
+                    if !entry.removed.isEmpty { CountPill(count: entry.removed.count, label: "removed", colour: .red) }
+                }
             }
-            .font(.title2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal)
-            .padding(.vertical, 10)
+            .padding(.vertical, 12)
         }
         .contentShape(Rectangle())
+    }
+}
+
+private struct CountPill: View {
+    let count: Int
+    let label: String
+    let colour: Color
+
+    var body: some View {
+        Text("\(count) \(label)")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(colour)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(colour.opacity(0.14), in: .capsule)
     }
 }
 
@@ -172,6 +180,7 @@ private struct ChangelogDetail: View {
                 }
                 .padding()
             }
+            .background(Color(.systemGroupedBackground))
             .navigationTitle("Plasma v\(entry.version)")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -182,13 +191,23 @@ private struct ChangelogDetail: View {
         }
     }
 
+    /// Each kind of change sits in its own rounded card with a count.
     @ViewBuilder
     private func group(_ title: String, items: [String], symbol: String, colour: Color) -> some View {
         if !items.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(title).font(.title2.bold())
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text(title).font(.title3.bold())
+                    Spacer()
+                    Text("\(items.count)")
+                        .font(.footnote.weight(.bold))
+                        .foregroundStyle(colour)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3)
+                        .background(colour.opacity(0.14), in: .capsule)
+                }
                 ForEach(items, id: \.self) { item in
-                    HStack(alignment: .top) {
+                    HStack(alignment: .top, spacing: 10) {
                         Image(systemName: symbol)
                             .imageScale(.small)
                             .foregroundStyle(.white, colour)
@@ -197,7 +216,10 @@ private struct ChangelogDetail: View {
                     }
                 }
             }
-            .padding(.vertical)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 18, style: .continuous))
+            .padding(.vertical, 6)
         }
     }
 }
