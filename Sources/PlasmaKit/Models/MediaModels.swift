@@ -36,6 +36,8 @@ public struct MediaAttributes: Decodable, Hashable, Sendable {
     public var trackNumber: Int?
     public var genreNames: [String]?
     public var releaseDate: String?
+    /// "℗ 2010 Sony Music Entertainment", shown at the foot of album pages.
+    public var copyright: String?
     public var playParams: PlayParams?
     public var hasLyrics: Bool?
     public var audioTraits: [String]?
@@ -57,6 +59,7 @@ public struct MediaAttributes: Decodable, Hashable, Sendable {
         trackNumber: Int? = nil,
         genreNames: [String]? = nil,
         releaseDate: String? = nil,
+        copyright: String? = nil,
         playParams: PlayParams? = nil,
         hasLyrics: Bool? = nil,
         audioTraits: [String]? = nil,
@@ -75,6 +78,7 @@ public struct MediaAttributes: Decodable, Hashable, Sendable {
         self.trackNumber = trackNumber
         self.genreNames = genreNames
         self.releaseDate = releaseDate
+        self.copyright = copyright
         self.playParams = playParams
         self.hasLyrics = hasLyrics
         self.audioTraits = audioTraits
@@ -87,7 +91,7 @@ public struct MediaAttributes: Decodable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case name, artistName, albumName, curatorName, artwork
-        case durationInMillis, trackNumber, genreNames, releaseDate
+        case durationInMillis, trackNumber, genreNames, releaseDate, copyright
         case playParams, hasLyrics, audioTraits, title, ttml
         case currentPlaybackTime, inFavorites, inLibrary
     }
@@ -107,6 +111,7 @@ public struct MediaAttributes: Decodable, Hashable, Sendable {
         trackNumber = c.lenientInt(.trackNumber)
         genreNames = c.lenient([String].self, .genreNames)
         releaseDate = c.lenient(String.self, .releaseDate)
+        copyright = c.lenient(String.self, .copyright)
         playParams = c.lenient(PlayParams.self, .playParams)
         hasLyrics = c.lenientBool(.hasLyrics)
         audioTraits = c.lenient([String].self, .audioTraits)

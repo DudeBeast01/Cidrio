@@ -188,7 +188,21 @@ public actor AppleMusicService {
     public func children(of resource: AMResource) async throws -> [AMResource] {
         guard let base = await href(for: resource) else { return [] }
         let suffix = resource.kind == .artist ? "albums" : "tracks"
-        return try await collect(path: "\(base)/\(suffix)?limit=100", maxPages: 4)
+        do {
+            return try await collect(path: "\(base)/\(suffix)?limit=100", maxPages: 4)
+        } catch {
+            // Some library items answer 400 to the limit. Try the plain
+            // request, then the tracks included with the album itself.
+            if let plain = try? await collect(path: "\(base)/\(suffix)", maxPages: 8), !plain.isEmpty {
+                return plain
+            }
+            if resource.kind != .artist,
+               let page = try? await client.amapi("\(base)?include=tracks"),
+               let inline = page.data.first?.tracks, !inline.isEmpty {
+                return inline
+            }
+            throw error
+        }
     }
 
     /// The API path of a resource, built from its type and id if it has no `href`.

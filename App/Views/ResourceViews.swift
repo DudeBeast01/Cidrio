@@ -139,23 +139,32 @@ private struct TrackRow: View {
     let track: AMResource
     /// Shown instead of artwork, as on album pages.
     var number: Int?
+    /// On album pages the artist is only shown when it differs from this.
+    var albumArtist: String?
+
+    private var showsArtist: Bool {
+        guard number != nil else { return true }
+        let artist = track.attributes?.artistName ?? ""
+        return !artist.isEmpty && artist != albumArtist
+    }
 
     var body: some View {
         HStack(spacing: 4) {
             Button {
                 player.play(track)
             } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: number == nil ? 12 : 0) {
                     leading
                     VStack(alignment: .leading, spacing: 2) {
                         Text(track.title)
+                            .font(number == nil ? .body : .system(size: 20))
                             .lineLimit(1)
                             .foregroundStyle(player.isCurrent(track) ? Color.accentColor : .primary)
-                        if number == nil {
+                        if showsArtist {
                             Text(track.attributes?.artistName ?? "")
-                                .font(.subheadline)
+                                .font(number == nil ? .subheadline : .system(size: 18))
                                 .foregroundStyle(.secondary)
-                                .lineLimit(1)
+                                .lineLimit(2)
                         }
                     }
                     Spacer(minLength: 0)
@@ -172,8 +181,8 @@ private struct TrackRow: View {
                     .frame(width: 40, height: 40)
             }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 6)
+        .padding(.horizontal, number == nil ? 16 : 20)
+        .padding(.vertical, number == nil ? 6 : 10)
     }
 
     @ViewBuilder
@@ -182,12 +191,14 @@ private struct TrackRow: View {
             Image(systemName: "waveform")
                 .foregroundStyle(Color.accentColor)
                 .symbolEffect(.variableColor.iterative, isActive: player.isPlaying)
-                .frame(width: number == nil ? 48 : 28)
+                .padding(.leading, number == nil ? 0 : 7)
+                .frame(width: number == nil ? 48 : 33, alignment: number == nil ? .center : .leading)
         } else if let number {
             Text("\(number)")
-                .font(.body.monospacedDigit())
+                .font(.system(size: 20).monospacedDigit())
                 .foregroundStyle(.secondary)
-                .frame(width: 28)
+                .padding(.leading, 7)
+                .frame(width: 33, alignment: .leading)
         } else {
             ArtworkView(artwork: track.attributes?.artwork, pixelSize: 120, cornerRadius: 6)
                 .frame(width: 48, height: 48)
@@ -198,6 +209,7 @@ private struct TrackRow: View {
 /// An album, playlist or artist, laid out like Apple Music's pages.
 struct ResourceDetailView: View {
     @Environment(PlayerStore.self) private var player
+    @Environment(\.colorScheme) private var colorScheme
     let resource: AMResource
 
     @State private var children: [AMResource] = []
@@ -205,6 +217,16 @@ struct ResourceDetailView: View {
     @State private var failure: String?
 
     private var isArtist: Bool { resource.kind == .artist }
+
+    /// The page takes a tint from the artwork's own background colour.
+    private var tint: Color {
+        let base = resource.attributes?.artwork?.bgColor.map { Color(hex: $0) } ?? Color(.systemBackground)
+        return base.mix(with: .black, by: colorScheme == .dark ? 0.6 : 0.2)
+    }
+
+    private var inLibrary: Bool {
+        resource.id.hasPrefix("l.") || resource.id.hasPrefix("p.") || (resource.type?.hasPrefix("library-") ?? false)
+    }
 
     var body: some View {
         ScrollView {
@@ -228,95 +250,164 @@ struct ResourceDetailView: View {
                 }
             }
         }
+        .background { tint.ignoresSafeArea() }
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if !isArtist {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    ShareLink(item: shareText) {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    Menu {
+                        ResourceMenu(resource: resource)
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                }
+            }
+        }
         .task { await load() }
+    }
+
+    private var shareText: String {
+        resource.subtitle.isEmpty ? resource.title : "\(resource.title) by \(resource.subtitle)"
     }
 
     // MARK: - Header
 
     private var header: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 0) {
             ArtworkView(
                 artwork: resource.attributes?.artwork,
                 pixelSize: 900,
                 cornerRadius: isArtist ? 500 : 12
             )
-            .frame(width: 270, height: 270)
-            .shadow(color: .black.opacity(0.25), radius: 16, y: 8)
-            .padding(.top, 8)
-            .padding(.bottom, 14)
+            .frame(width: 272, height: 272)
+            .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+            .padding(.top, 20)
+            .padding(.bottom, 22)
 
             Text(resource.title)
-                .font(.title2.bold())
+                .font(.system(size: 24, weight: .bold))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
             if !isArtist, !resource.subtitle.isEmpty {
                 Text(resource.subtitle)
-                    .font(.title3)
-                    .foregroundStyle(Color.accentColor)
+                    .font(.system(size: 24))
+                    .padding(.top, 2)
             }
-            if !caption.isEmpty {
-                Text(caption)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-            }
+            captionLine
+                .padding(.top, 8)
 
             if !isArtist {
-                HStack(spacing: 12) {
-                    actionButton("Play", symbol: "play.fill") { player.play(resource) }
-                    actionButton("Shuffle", symbol: "shuffle") { player.playShuffled(resource) }
-                }
-                .padding(.top, 14)
+                actionRow
+                    .padding(.top, 22)
             }
         }
         .padding(.horizontal)
-        .padding(.bottom, 16)
+        .padding(.bottom, 22)
     }
 
-    private func actionButton(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.headline)
-                .foregroundStyle(Color.accentColor)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(Color(.secondarySystemFill), in: .rect(cornerRadius: 12))
+    /// Shuffle, Play and the library tick, as in Apple Music's album page.
+    private var actionRow: some View {
+        HStack(spacing: 14) {
+            Button { player.playShuffled(resource) } label: {
+                Image(systemName: "shuffle")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .frame(width: 52, height: 52)
+                    .background(.primary.opacity(0.14), in: .circle)
+            }
+            .accessibilityLabel("Shuffle")
+
+            Button { player.play(resource) } label: {
+                Label("Play", systemImage: "play.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Color(.systemBackground))
+                    .frame(width: 160, height: 52)
+                    .background(Color.primary, in: .capsule)
+            }
+
+            // Shows that the album is in the library. It stays out of the way
+            // (but keeps the row balanced) for albums that are not.
+            Image(systemName: "checkmark")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(.primary)
+                .frame(width: 52, height: 52)
+                .background(.primary.opacity(0.14), in: .circle)
+                .opacity(inLibrary ? 1 : 0)
+                .accessibilityHidden(!inLibrary)
         }
         .buttonStyle(.plain)
     }
 
-    /// "Genre · Year" for an album.
-    private var caption: String {
-        guard resource.kind == .album else { return "" }
-        let attributes = resource.attributes
-        let year = attributes?.releaseDate.map { String($0.prefix(4)) }
-        return [attributes?.genreNames?.first, year]
-            .compactMap { $0 }
-            .filter { !$0.isEmpty }
-            .joined(separator: " · ")
+    /// "Genre \u{00B7} Year \u{00B7} Lossless" for an album.
+    @ViewBuilder
+    private var captionLine: some View {
+        if resource.kind == .album {
+            let attributes = resource.attributes
+            let year = attributes?.releaseDate.map { String($0.prefix(4)) }
+            let text = [attributes?.genreNames?.first, year]
+                .compactMap { $0 }
+                .filter { !$0.isEmpty }
+                .joined(separator: " \u{00B7} ")
+            HStack(spacing: 4) {
+                if !text.isEmpty { Text(text) }
+                if let badge = attributes?.qualityBadge {
+                    if !text.isEmpty { Text("\u{00B7}") }
+                    Image(systemName: "waveform")
+                    Text(badge)
+                }
+            }
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(.secondary)
+        }
     }
 
     // MARK: - Tracks
 
     private var tracks: some View {
         LazyVStack(spacing: 0) {
-            Divider()
+            Divider().padding(.horizontal, 20)
             ForEach(Array(children.enumerated()), id: \.offset) { index, track in
                 TrackRow(
                     track: track,
-                    number: resource.kind == .album ? (track.attributes?.trackNumber ?? index + 1) : nil
+                    number: resource.kind == .album ? (track.attributes?.trackNumber ?? index + 1) : nil,
+                    albumArtist: resource.kind == .album ? resource.subtitle : nil
                 )
-                Divider()
-                    .padding(.leading, resource.kind == .album ? 56 : 76)
+                Divider().padding(.horizontal, 20)
             }
             if let footer {
                 Text(footer)
-                    .font(.footnote)
+                    .font(.system(size: 18))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding()
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 18)
+            }
+            if let complete = completeAlbum {
+                Divider().padding(.horizontal, 20)
+                NavigationLink(value: complete) {
+                    Text("Show Complete Album")
+                        .font(.system(size: 22))
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 16)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
+    }
+
+    /// A library album usually holds only some of the songs. When it points at
+    /// the catalog album, this opens that one.
+    private var completeAlbum: AMResource? {
+        guard resource.kind == .album, inLibrary,
+              let catalogID = resource.attributes?.playParams?.catalogId, !catalogID.isEmpty
+        else { return nil }
+        return AMResource(id: catalogID, type: "albums", attributes: resource.attributes)
     }
 
     /// Release date, then song count and length, as at the foot of an Apple Music album.
@@ -329,6 +420,7 @@ struct ResourceDetailView: View {
         let minutes = Int((children.compactMap { $0.attributes?.duration }.reduce(0, +) / 60).rounded())
         if minutes > 0 { summary += ", \(minutes) \(minutes == 1 ? "minute" : "minutes")" }
         lines.append(summary)
+        if let copyright = resource.attributes?.copyright, !copyright.isEmpty { lines.append(copyright) }
         return lines.joined(separator: "\n")
     }
 
