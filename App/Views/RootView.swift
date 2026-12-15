@@ -5,8 +5,6 @@ struct RootView: View {
     @State private var showNowPlaying = false
     @Namespace private var playerSpace
     @State private var selection: RootTab = .home
-    /// True while the tab bar has shrunk around the mini player.
-    @State private var collapsed = false
     @Bindable private var settings = AppSettings.shared
 
     enum RootTab: Hashable { case home, new, radio, library, search }
@@ -25,17 +23,17 @@ struct RootView: View {
             Tab("Library", systemImage: "music.note.square.stack.fill", value: RootTab.library) {
                 LibraryView()
             }
-            // Inside the bar while it is full size. Once the bar shrinks around
-            // the mini player, it takes the search role, which the system
-            // draws as its own circle and makes room for.
-            Tab("Search", systemImage: "magnifyingglass", value: RootTab.search,
-                role: collapsed ? .search : nil) {
+            // The system's own search tab: it sits beside the bar, and when the
+            // bar shrinks around the mini player it becomes a circle next to
+            // it, the same way the selected tab does. Nothing here changes
+            // while the bar animates, so there is nothing to flicker.
+            Tab("Search", systemImage: "magnifyingglass", value: RootTab.search, role: .search) {
                 SearchView()
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
-            MiniPlayer(space: playerSpace, collapsed: $collapsed) { showNowPlaying = true }
+            MiniPlayer(space: playerSpace) { showNowPlaying = true }
         }
         // On its own anchor so it can't clash with the player's cover.
         .background {
@@ -60,7 +58,6 @@ struct MiniPlayer: View {
     /// it sits above the bar.
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     let space: Namespace.ID
-    @Binding var collapsed: Bool
     var onTap: () -> Void
 
     var body: some View {
@@ -108,7 +105,6 @@ struct MiniPlayer: View {
         .padding(.horizontal, 14)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
-        .onChange(of: placement == .inline, initial: true) { _, inline in collapsed = inline }
     }
 }
 
