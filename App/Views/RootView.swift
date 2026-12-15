@@ -24,8 +24,11 @@ struct RootView: View {
             Tab("Library", systemImage: "music.note.square.stack.fill", value: RootTab.library) {
                 LibraryView()
             }
-            // A normal tab, so Search sits inside the bar like Apple Music.
-            Tab("Search", systemImage: "magnifyingglass", value: RootTab.search) {
+            // Inside the bar while it is full size. Once the bar shrinks around
+            // the mini player, it takes the search role, which the system
+            // draws as its own circle and makes room for.
+            Tab("Search", systemImage: "magnifyingglass", value: RootTab.search,
+                role: collapsed ? .search : nil) {
                 SearchView()
             }
         }
@@ -33,23 +36,6 @@ struct RootView: View {
         .tabViewBottomAccessory {
             MiniPlayer(space: playerSpace, collapsed: $collapsed) { showNowPlaying = true }
         }
-        .overlay(alignment: .bottomTrailing) {
-            // When the bar shrinks, Search steps out as its own circle.
-            if collapsed && selection != .search {
-                Button { selection = .search } label: {
-                    Image(systemName: "magnifyingglass")
-                        .font(.system(size: 20, weight: .medium))
-                        .frame(width: 52, height: 52)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .padding(.trailing, 20)
-                .padding(.bottom, 8)
-                .accessibilityLabel("Search")
-                .transition(.scale.combined(with: .opacity))
-            }
-        }
-        .animation(.smooth, value: collapsed)
         .fullScreenCover(isPresented: $showNowPlaying) {
             // Opens out of the mini player's artwork, as in Apple Music.
             NowPlayingView()
@@ -112,8 +98,6 @@ struct MiniPlayer: View {
         .padding(.horizontal, 14)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
-        // Leave room for the separate Search circle when collapsed.
-        .padding(.trailing, placement == .inline ? 56 : 0)
         .onChange(of: placement == .inline, initial: true) { _, inline in collapsed = inline }
     }
 }

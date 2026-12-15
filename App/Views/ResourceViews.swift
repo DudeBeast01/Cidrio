@@ -215,12 +215,15 @@ struct ResourceDetailView: View {
     @State private var children: [AMResource] = []
     @State private var isLoading = true
     @State private var failure: String?
+    /// The artwork's colour. Library albums don't come with one, so it is
+    /// worked out from the image.
+    @State private var computedHex: String?
 
     private var isArtist: Bool { resource.kind == .artist }
 
     /// The page takes the artwork's own background colour, as in Apple Music,
     /// whatever the system appearance. Without a colour it follows the system.
-    private var bgHex: String? { resource.attributes?.artwork?.bgColor }
+    private var bgHex: String? { computedHex ?? resource.attributes?.artwork?.bgColor }
 
     private var tint: Color {
         bgHex.map { Color(hex: $0) } ?? Color(.systemBackground)
@@ -283,6 +286,7 @@ struct ResourceDetailView: View {
             }
         }
         .task { await load() }
+        .task { computedHex = await ArtworkColor.hex(for: resource.attributes?.artwork) }
     }
 
     private var shareText: String {

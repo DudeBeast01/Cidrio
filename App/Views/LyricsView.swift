@@ -314,7 +314,12 @@ private struct InterludeDots: View {
                     .scaleEffect(breathing)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+        // Only there during the break itself; before and after, it takes no room.
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: isActive ? 36 : 0)
+        .opacity(isActive ? 1 : 0)
+        .clipped()
+        .animation(.smooth(duration: 0.45), value: isActive)
     }
 }
 
