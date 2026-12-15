@@ -1,203 +1,203 @@
 import SwiftUI
 
-struct ChangelogChange: Identifiable {
-    let icon: String
-    let text: String
-    var id: String { text }
-}
-
-struct ChangelogEntry: Identifiable {
+/// One release. Newest first in `Changelog.entries`.
+struct ChangelogEntry: Identifiable, Hashable {
     let version: String
-    let title: String
-    let summary: String
-    let date: String
-    let icon: String
-    let changes: [ChangelogChange]
+    let authors: [String]
+    var note: String? = nil
+    var added: [String] = []
+    var changed: [String] = []
+    var removed: [String] = []
+    var link: URL? = nil
+
     var id: String { version }
 }
 
 enum Changelog {
-    /// Newest first. Add an entry at the top for each release; the first one
-    /// gets the banner.
+    private static let repo = "https://github.com/DudeBeast01/Project-Switchboard"
+
+    /// Add each release at the top; the first gets the banner.
     static let entries: [ChangelogEntry] = [
         ChangelogEntry(
             version: "0.2.0",
-            title: "Lock Screen & Widgets",
-            summary: "See what's playing without opening the app.",
-            date: "16 December 2026",
-            icon: "lock.iphone",
-            changes: [
-                ChangelogChange(icon: "platter.filled.top.iphone", text: "Live Activity on the Lock Screen and in the Dynamic Island, with artwork, progress, play and skip."),
-                ChangelogChange(icon: "play.rectangle", text: "Lock Screen Now Playing card with the system's own controls and scrubber."),
-                ChangelogChange(icon: "square.grid.2x2", text: "Home Screen widget in small and medium sizes."),
-                ChangelogChange(icon: "gearshape", text: "Settings: haptics, lock screen options, image cache, changelog and a welcome tour."),
-                ChangelogChange(icon: "paintpalette", text: "Album pages take the colour of the artwork."),
-                ChangelogChange(icon: "photo.stack", text: "Album art is cached on your phone for faster loading."),
-                ChangelogChange(icon: "magnifyingglass.circle", text: "Search now collapses beside the mini player without flickering."),
-                ChangelogChange(icon: "ellipsis", text: "Instrumental dots only appear during the break."),
-            ]
+            authors: ["DudeBeast01", "Claude"],
+            note: "Plasma 0.2.0 puts what's playing on your Lock Screen, in the Dynamic Island and on your Home Screen.",
+            added: [
+                "A Live Activity on the Lock Screen and in the Dynamic Island, with artwork, a progress bar, previous, play/pause and next",
+                "The system's Now Playing card on the Lock Screen, with its own controls and scrubber",
+                "A Home Screen widget in small and medium sizes",
+                "Settings, with haptics, Lock Screen options, an image cache and a Themes section that is coming soon",
+                "A welcome tour the first time the app opens, which you can replay from Settings",
+                "This changelog",
+                "Album pages take the colour of the album's artwork",
+                "Album art is cached on your phone for faster loading",
+                "A bottom bar with Search inside it, which splits into a tab button, the mini player and Search when you scroll down",
+            ],
+            changed: [
+                "Instrumental dots only appear during the break itself",
+                "Library albums now get a page colour from their artwork",
+                "Fix: Search no longer flickers when the bar collapses",
+            ],
+            removed: [
+                "The system tab bar, replaced by Plasma's own bar",
+            ],
+            link: URL(string: repo + "/commits/initial-app")
         ),
         ChangelogEntry(
             version: "0.1.0",
-            title: "First release",
-            summary: "A remote for Cider that feels like Apple Music.",
-            date: "December 2026",
-            icon: "sparkles",
-            changes: [
-                ChangelogChange(icon: "play.circle", text: "Play, pause, skip, seek, volume and queue."),
-                ChangelogChange(icon: "wifi", text: "Nearby pairing: Plasma finds Cider and asks it for access."),
-                ChangelogChange(icon: "text.quote", text: "Word-by-word lyrics that follow the song."),
-                ChangelogChange(icon: "rectangle.expand.vertical", text: "Full-screen player with a zoom-open transition."),
-                ChangelogChange(icon: "rectangle.bottomthird.inset.filled", text: "Mini player that collapses with the tab bar."),
-                ChangelogChange(icon: "books.vertical", text: "Home, New, Radio, Library and Search, with pinned albums."),
+            authors: ["DudeBeast01", "Claude"],
+            note: "The first release of Plasma, a remote for Cider that feels like Apple Music.",
+            added: [
+                "Play, pause, skip, seek, volume and the queue",
+                "Nearby pairing: Plasma finds Cider and asks it for access",
+                "Word-by-word lyrics that follow the song",
+                "A full-screen player that opens out of the mini player",
+                "A mini player that collapses with the tab bar",
+                "Home, New, Radio, Library and Search tabs, with pinned albums and infinite scrolling",
             ]
         ),
     ]
 }
 
 struct ChangelogView: View {
+    @State private var selected: ChangelogEntry?
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                if let latest = Changelog.entries.first {
-                    LatestBanner(entry: latest)
+        List {
+            if let first = Changelog.entries.first {
+                Button { selected = first } label: { banner(first) }
+                    .buttonStyle(.plain)
+                    .listRowInsets(EdgeInsets())
+            }
+
+            let older = Array(Changelog.entries.dropFirst())
+            if !older.isEmpty {
+                Section("Older changelogs") {
+                    ForEach(older) { entry in
+                        Button { selected = entry } label: {
+                            HStack {
+                                Text("Plasma \(entry.version)")
+                                Spacer()
+                                Image(systemName: "chevron.forward")
+                                    .foregroundStyle(.secondary)
+                                    .opacity(0.6)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
-                let older = Array(Changelog.entries.dropFirst())
-                if !older.isEmpty {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("Earlier")
-                            .font(.title3.bold())
-                            .padding(.horizontal, 4)
-                        ForEach(older) { entry in
-                            EarlierCard(entry: entry)
+            }
+        }
+        .navigationTitle("Changelogs")
+        .navigationBarTitleDisplayMode(.large)
+        .sheet(item: $selected) { entry in
+            ChangelogDetail(entry: entry)
+        }
+    }
+
+    private func banner(_ entry: ChangelogEntry) -> some View {
+        VStack(spacing: 0) {
+            Text(entry.version)
+                .textCase(.uppercase)
+                .font(.system(size: 56, weight: .black).width(.expanded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity, minHeight: 110)
+                .foregroundStyle(.white)
+                .background(Color.accentColor.gradient)
+
+            Divider()
+
+            HStack(spacing: 8) {
+                Text("Plasma \(entry.version)")
+                Image(systemName: "chevron.forward").foregroundStyle(.secondary)
+            }
+            .font(.title2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal)
+            .padding(.vertical, 10)
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// A release's full notes, in a sheet: what was added, changed and removed.
+private struct ChangelogDetail: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    let entry: ChangelogEntry
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let note = entry.note {
+                        Text(note)
+                            .font(.subheadline.bold())
+                            .padding(.horizontal, 15)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color(.secondarySystemFill), in: .rect(cornerRadius: 8))
+                    }
+
+                    group("Added:", items: entry.added, symbol: "plus.circle.fill", colour: .green)
+                    group("Changed:", items: entry.changed, symbol: "pencil.circle.fill", colour: .yellow)
+                    group("Removed:", items: entry.removed, symbol: "minus.circle.fill", colour: .red)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Contributors for \(entry.version):")
+                            .font(.title2.bold())
+                        HStack {
+                            ForEach(entry.authors, id: \.self) { author in
+                                Text(author)
+                                    .font(.callout.width(.expanded))
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Color(.secondarySystemFill), in: .capsule)
+                            }
                         }
                     }
-                }
-            }
-            .padding(16)
-        }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle("Changelog")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
+                    .padding(.vertical)
 
-/// The newest release: a large banner with every change listed beneath it.
-private struct LatestBanner: View {
-    let entry: ChangelogEntry
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ZStack(alignment: .bottomLeading) {
-                LinearGradient(
-                    colors: [Color.accentColor, Color.accentColor.mix(with: .purple, by: 0.55)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing
-                )
-                Image(systemName: entry.icon)
-                    .font(.system(size: 120, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.16))
-                    .rotationEffect(.degrees(-12))
-                    .offset(x: 150, y: -10)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("LATEST")
-                        .font(.caption.weight(.heavy))
-                        .tracking(1.2)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(.white.opacity(0.22), in: .capsule)
-                    Text(entry.title)
-                        .font(.system(size: 30, weight: .bold))
-                    Text(entry.summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.85))
-                    Text("Version \(entry.version) \u{00B7} \(entry.date)")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .padding(.top, 2)
-                }
-                .foregroundStyle(.white)
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(height: 210)
-            .clipped()
-
-            VStack(alignment: .leading, spacing: 16) {
-                ForEach(entry.changes) { change in
-                    ChangeRow(change: change, large: true)
-                }
-            }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(.secondarySystemGroupedBackground))
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-    }
-}
-
-/// Older releases are smaller and fold away.
-private struct EarlierCard: View {
-    let entry: ChangelogEntry
-    @State private var open = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(.smooth) { open.toggle() }
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: entry.icon)
-                        .font(.title3)
-                        .foregroundStyle(Color.accentColor)
-                        .frame(width: 34, height: 34)
-                        .background(Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 9))
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(entry.title).font(.headline)
-                        Text("Version \(entry.version) \u{00B7} \(entry.date)")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .rotationEffect(.degrees(open ? 180 : 0))
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            if open {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(entry.changes) { change in
-                        ChangeRow(change: change, large: false)
+                    if let link = entry.link {
+                        Button {
+                            openURL(link)
+                        } label: {
+                            Label("View changes", systemImage: "arrow.up.right.square")
+                                .bold()
+                        }
+                        .buttonStyle(.borderedProminent)
                     }
                 }
-                .padding(.top, 14)
-                .transition(.opacity)
+                .padding()
+            }
+            .navigationTitle("Plasma v\(entry.version)")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Label("Close", systemImage: "xmark") }
+                }
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20, style: .continuous))
     }
-}
 
-private struct ChangeRow: View {
-    let change: ChangelogChange
-    let large: Bool
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: change.icon)
-                .font(.system(size: large ? 18 : 15, weight: .semibold))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: large ? 30 : 24)
-            Text(change.text)
-                .font(large ? .body : .subheadline)
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder
+    private func group(_ title: String, items: [String], symbol: String, colour: Color) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.title2.bold())
+                ForEach(items, id: \.self) { item in
+                    HStack(alignment: .top) {
+                        Image(systemName: symbol)
+                            .imageScale(.small)
+                            .foregroundStyle(.white, colour)
+                            .padding(.top, 3)
+                        Text(item).font(.callout)
+                    }
+                }
+            }
+            .padding(.vertical)
         }
     }
 }
