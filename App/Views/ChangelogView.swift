@@ -76,7 +76,7 @@ struct ChangelogView: View {
                 }
             }
         }
-        .navigationTitle("Changelogs")
+        .navigationTitle("What's New")
         .navigationBarTitleDisplayMode(.large)
         .sheet(item: $selected) { entry in
             ChangelogDetail(entry: entry)
@@ -84,34 +84,46 @@ struct ChangelogView: View {
     }
 
     private func banner(_ entry: ChangelogEntry) -> some View {
-        VStack(spacing: 0) {
-            Text(entry.version)
-                .textCase(.uppercase)
-                .font(.system(size: 56, weight: .black).width(.expanded))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .frame(maxWidth: .infinity, minHeight: 110)
-                .foregroundStyle(.white)
-                .background(Color.accentColor.gradient)
+        ZStack(alignment: .bottomLeading) {
+            LinearGradient(
+                colors: [Color.accentColor, Color.accentColor.mix(with: .indigo, by: 0.6)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
+            Image(systemName: "waveform")
+                .font(.system(size: 150, weight: .bold))
+                .foregroundStyle(.white.opacity(0.13))
+                .offset(x: 170, y: -30)
 
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 8) {
-                    Text(entry.title.isEmpty ? "Plasma \(entry.version)" : entry.title)
-                    Image(systemName: "chevron.forward").foregroundStyle(.secondary)
-                }
-                .font(.title2.weight(.semibold))
-
+            VStack(alignment: .leading, spacing: 6) {
+                Text("LATEST RELEASE")
+                    .font(.caption2.weight(.heavy))
+                    .tracking(1.4)
+                    .foregroundStyle(.white.opacity(0.75))
+                Text(entry.version)
+                    .font(.system(size: 64, weight: .heavy, design: .rounded))
+                Text(entry.title.isEmpty ? "Plasma \(entry.version)" : entry.title)
+                    .font(.title3.weight(.semibold))
                 HStack(spacing: 6) {
-                    if !entry.added.isEmpty { CountPill(count: entry.added.count, label: "added", colour: .green) }
-                    if !entry.changed.isEmpty { CountPill(count: entry.changed.count, label: "changed", colour: .orange) }
-                    if !entry.removed.isEmpty { CountPill(count: entry.removed.count, label: "removed", colour: .red) }
+                    if !entry.added.isEmpty { CountPill(count: entry.added.count, label: "new", colour: .white) }
+                    if !entry.changed.isEmpty { CountPill(count: entry.changed.count, label: "improved", colour: .white) }
+                    if !entry.removed.isEmpty { CountPill(count: entry.removed.count, label: "retired", colour: .white) }
                 }
+                .padding(.top, 4)
             }
+            .foregroundStyle(.white)
+            .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal)
-            .padding(.vertical, 12)
+
+            Image(systemName: "chevron.forward")
+                .font(.headline)
+                .foregroundStyle(.white.opacity(0.8))
+                .padding(20)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         }
+        .frame(height: 230)
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .contentShape(Rectangle())
+        .padding(12)
     }
 }
 
@@ -126,7 +138,7 @@ private struct CountPill: View {
             .foregroundStyle(colour)
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
-            .background(colour.opacity(0.14), in: .capsule)
+            .background(colour.opacity(0.22), in: .capsule)
     }
 }
 
@@ -140,42 +152,47 @@ private struct ChangelogDetail: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
-                    if let note = entry.note {
-                        Text(note)
-                            .font(.subheadline.bold())
-                            .padding(.horizontal, 15)
-                            .padding(.vertical, 10)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(Color(.secondarySystemFill), in: .rect(cornerRadius: 8))
-                    }
-
-                    group("Added:", items: entry.added, symbol: "plus.circle.fill", colour: .green)
-                    group("Changed:", items: entry.changed, symbol: "pencil.circle.fill", colour: .yellow)
-                    group("Removed:", items: entry.removed, symbol: "minus.circle.fill", colour: .red)
-
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Contributors for \(entry.version):")
-                            .font(.title2.bold())
+                        Label("Made by", systemImage: "person.2.fill")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.secondary)
                         HStack {
                             ForEach(entry.authors, id: \.self) { author in
                                 Text(author)
-                                    .font(.callout.width(.expanded))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(Color(.secondarySystemFill), in: .capsule)
+                                    .font(.callout.weight(.semibold))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .background(Color.accentColor.opacity(0.14), in: .capsule)
+                                    .foregroundStyle(Color.accentColor)
                             }
                         }
                     }
-                    .padding(.vertical)
+                    .padding(.bottom, 8)
+
+                    if let note = entry.note {
+                        Text(note)
+                            .font(.callout)
+                            .padding(16)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.accentColor.opacity(0.10), in: .rect(cornerRadius: 16, style: .continuous))
+                            .padding(.bottom, 8)
+                    }
+
+                    group("What's new", items: entry.added, symbol: "sparkle", colour: .green)
+                    group("Improved", items: entry.changed, symbol: "arrow.up.circle.fill", colour: .orange)
+                    group("Retired", items: entry.removed, symbol: "minus.circle.fill", colour: .red)
 
                     if let link = entry.link {
                         Button {
                             openURL(link)
                         } label: {
-                            Label("View changes", systemImage: "arrow.up.right.square")
+                            Label("See the code changes", systemImage: "arrow.up.right.square")
                                 .bold()
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .padding(.top, 12)
                     }
                 }
                 .padding()
