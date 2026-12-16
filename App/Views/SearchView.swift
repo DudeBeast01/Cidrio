@@ -41,6 +41,7 @@ struct SearchView: View {
                     ContentUnavailableView.search(text: term)
                 }
             }
+            .themedBackdrop()
             .navigationTitle("Search")
             .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }

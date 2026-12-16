@@ -37,6 +37,7 @@ struct RadioView: View {
                     }
                 }
             }
+            .themedBackdrop()
             .navigationTitle("Radio")
             .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }

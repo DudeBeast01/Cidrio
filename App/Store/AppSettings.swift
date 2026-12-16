@@ -21,6 +21,14 @@ final class AppSettings {
     }
     var hasOnboarded: Bool { didSet { save(hasOnboarded, "settings.hasOnboarded") } }
 
+    /// The theme the person picked.
+    var theme: AppTheme {
+        didSet { UserDefaults.standard.set(theme.rawValue, forKey: "settings.theme") }
+    }
+    /// The theme actually in use: a limited-time theme that has ended
+    /// quietly falls back to Plasma (the choice is kept for next year).
+    var activeTheme: AppTheme { theme.isAvailable() ? theme : .plasma }
+
     private init() {
         let d = UserDefaults.standard
         hapticsEnabled = d.object(forKey: "settings.haptics") as? Bool ?? true
@@ -29,6 +37,7 @@ final class AppSettings {
         lockScreenControls = d.object(forKey: "settings.lockScreen") as? Bool ?? true
         liveActivity = d.object(forKey: "settings.liveActivity") as? Bool ?? true
         hasOnboarded = d.bool(forKey: "settings.hasOnboarded")
+        theme = AppTheme(rawValue: d.string(forKey: "settings.theme") ?? "") ?? .plasma
     }
 
     private func save(_ value: Bool, _ key: String) {

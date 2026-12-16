@@ -21,6 +21,9 @@ struct NowPlayingView: View {
             AmbientBackground(colors: palette)
                 .ignoresSafeArea()
 
+            ThemeParticles(theme: AppSettings.shared.activeTheme)
+                .ignoresSafeArea()
+
             VStack(spacing: 0) {
                 grabber
                 content

@@ -54,6 +54,7 @@ struct LibraryView: View {
                     NotConnectedView()
                 }
             }
+            .themedBackdrop()
             .navigationTitle("Library")
             .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }

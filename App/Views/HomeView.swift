@@ -36,6 +36,7 @@ struct HomeView: View {
                     }
                 }
             }
+            .themedBackdrop()
             .navigationTitle("Home")
             .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }

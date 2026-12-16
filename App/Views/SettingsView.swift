@@ -101,18 +101,87 @@ struct SettingsView: View {
     }
 }
 
-/// Themes come next; the section is here so there is somewhere to put them.
+/// Pick a theme. Each card shows the real scenery.
 struct ThemesView: View {
+    @Bindable private var settings = AppSettings.shared
+
     var body: some View {
-        List {
-            Section {
-                EmptyView()
-            } footer: {
-                Text("Themes are coming soon.")
+        ScrollView {
+            LazyVStack(spacing: 18) {
+                ForEach(AppTheme.allCases) { theme in
+                    ThemeCard(theme: theme, selected: settings.theme == theme) {
+                        guard theme.isAvailable() else { return }
+                        settings.tap()
+                        withAnimation(.easeInOut(duration: 0.25)) { settings.theme = theme }
+                    }
+                }
+                Text("Themes change the colours and the scenery behind Home, New, Radio, Library and Search. Moving parts stop when Reduce Motion is on.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
             }
+            .padding()
         }
         .navigationTitle("Themes")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct ThemeCard: View {
+    let theme: AppTheme
+    let selected: Bool
+    var action: () -> Void
+
+    private var available: Bool { theme.isAvailable() }
+
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: .bottomLeading) {
+                ThemeScene(theme: theme)
+                LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .center, endPoint: .bottom)
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 8) {
+                            Image(systemName: theme.symbol)
+                            Text(theme.title).font(.title3.bold())
+                            if theme.isLimitedTime {
+                                Text("LIMITED TIME")
+                                    .font(.caption2.weight(.bold))
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 3)
+                                    .background(.white.opacity(0.25), in: .capsule)
+                            }
+                        }
+                        Text(available ? theme.tagline : "Back on 1 December.")
+                            .font(.footnote)
+                            .opacity(0.9)
+                        if available, let note = theme.availabilityNote {
+                            Text(note).font(.caption2).opacity(0.75)
+                        }
+                    }
+                    Spacer()
+                    if selected {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(.white)
+                    }
+                }
+                .foregroundStyle(.white)
+                .padding(14)
+            }
+            .frame(height: 170)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                    .strokeBorder(selected ? theme.accent : .clear, lineWidth: 3)
+            )
+            .saturation(available ? 1 : 0)
+            .opacity(available ? 1 : 0.6)
+        }
+        .buttonStyle(.plain)
+        .disabled(!available)
+        .accessibilityLabel("\(theme.title) theme\(selected ? ", selected" : "")")
+        .accessibilityHint(theme.tagline)
     }
 }
 

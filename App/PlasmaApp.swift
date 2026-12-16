@@ -13,6 +13,8 @@ struct PlasmaApp: App {
                 .environment(player)
                 .environment(devices)
                 .environment(pinnedAlbums)
+                .tint(AppSettings.shared.activeTheme.tintOverride)
+                .preferredColorScheme(AppSettings.shared.activeTheme.scheme)
                 .task {
                     NowPlayingCoordinator.shared.attach(player)
                     if AppSettings.shared.autoReconnect { player.autoConnect(using: devices) }
