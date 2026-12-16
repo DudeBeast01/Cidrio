@@ -56,7 +56,6 @@ struct LibraryView: View {
             }
             .navigationTitle("Library")
             .devicesToolbar()
-            .collapsesBottomBar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .navigationDestination(for: LibrarySection.self) { LibrarySectionView(section: $0) }
             .task(id: player.browseKey) { reset(force: false) }

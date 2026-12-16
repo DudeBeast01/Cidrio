@@ -38,7 +38,6 @@ struct HomeView: View {
             }
             .navigationTitle("Home")
             .devicesToolbar()
-            .collapsesBottomBar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .navigationDestination(for: Shelf.self) { ShelfPage(shelf: $0) }
             .task(id: player.browseKey) { await load(force: false) }

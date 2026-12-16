@@ -30,7 +30,7 @@ enum Changelog {
                 "Nearby pairing: Plasma finds Cider on your network and asks it for access",
                 "Word-by-word lyrics that follow the song, with a lift on long held notes and dots for instrumental breaks",
                 "A full-screen player that opens out of the mini player",
-                "One bottom bar with the mini player above it and Search inside it, which splits into a tab button, the mini player and Search when you scroll down",
+                "Apple's own Liquid Glass tab bar with a mini player that tucks into it, and a Search button that splits off when the bar collapses",
                 "Home, New, Radio, Library and Search tabs, with pinned albums and infinite scrolling",
                 "Album pages that take the colour of the artwork",
                 "Album art cached on your phone for faster loading",

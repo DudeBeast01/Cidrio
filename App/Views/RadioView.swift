@@ -39,7 +39,6 @@ struct RadioView: View {
             }
             .navigationTitle("Radio")
             .devicesToolbar()
-            .collapsesBottomBar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
             .task(id: player.browseKey) { await load(force: false) }
             .refreshable { await load(force: true) }
