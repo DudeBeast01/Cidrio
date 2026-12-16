@@ -18,6 +18,7 @@ struct DevicesView: View {
         NavigationStack {
             List {
                 statusSection
+                demoSection
                 savedSection
                 nearbySection
             }
@@ -91,6 +92,22 @@ struct DevicesView: View {
                     .font(.footnote)
                     .foregroundStyle(.red)
             }
+        }
+    }
+
+    /// Test build only: a simulated Cider that runs inside the app.
+    private var demoSection: some View {
+        Section {
+            Button {
+                player.connect(to: DemoCider.endpoint)
+                dismiss()
+            } label: {
+                Label("Start Demo Mode", systemImage: "wand.and.stars")
+            }
+        } header: {
+            Text("Testing")
+        } footer: {
+            Text("Pretends to be Cider so you can try Plasma with no computer. Songs, queue, controls, lyrics and browse screens are simulated. It doesn't test a real Cider.")
         }
     }
 

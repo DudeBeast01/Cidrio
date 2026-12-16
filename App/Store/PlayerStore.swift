@@ -65,10 +65,18 @@ final class PlayerStore {
         link = .connecting
         lastError = nil
 
-        let client = CiderClient(endpoint: endpoint, token: DeviceVault.token(for: endpoint.id))
+        // Demo mode (no-cider-test branch): a simulated Cider inside the app.
+        let demo = DemoCider.isDemo(endpoint)
+        let client: CiderClient
+        if demo {
+            DemoCider.shared.reset()
+            client = CiderClient(endpoint: endpoint, token: "demo", session: DemoCider.session)
+        } else {
+            client = CiderClient(endpoint: endpoint, token: DeviceVault.token(for: endpoint.id))
+            DeviceVault.activeID = endpoint.id
+        }
         self.client = client
         music = AppleMusicService(client: client)
-        DeviceVault.activeID = endpoint.id
 
         session = Task { [weak self] in
             await self?.runSession(client: client, endpoint: endpoint)
@@ -124,6 +132,11 @@ final class PlayerStore {
     }
 
     private func listen(endpoint: CiderEndpoint) async {
+        // The demo has no WebSocket, so it relies on polling alone.
+        if DemoCider.isDemo(endpoint) {
+            await pollLoop()
+            return
+        }
         let socket = SocketIOClient(endpoint: endpoint)
         await socket.connect()
         let poller = Task { [weak self] in
