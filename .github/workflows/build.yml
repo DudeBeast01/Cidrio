@@ -16,9 +16,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select the newest Xcode 26
+      - name: Select the newest Xcode (27 if the runner has it, else 26)
         run: |
-          latest=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "Installed:"; ls -d /Applications/Xcode*.app
+          latest=$(ls -d /Applications/Xcode_2[67]*.app | sort -V | tail -1)
           echo "Using $latest"
           sudo xcode-select -s "$latest"
           xcodebuild -version
