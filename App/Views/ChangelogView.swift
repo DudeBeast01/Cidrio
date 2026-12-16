@@ -178,7 +178,7 @@ private struct ChangelogDetail: View {
                             .padding(.bottom, 8)
                     }
 
-                    group("What's new", items: entry.added, symbol: "sparkle", colour: .green)
+                    group("What's new", items: entry.added, symbol: "plus.circle.fill", colour: .green)
                     group("Improved", items: entry.changed, symbol: "arrow.up.circle.fill", colour: .orange)
                     group("Retired", items: entry.removed, symbol: "minus.circle.fill", colour: .red)
 
