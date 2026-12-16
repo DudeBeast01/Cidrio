@@ -10,6 +10,7 @@ struct DevicesView: View {
     @State private var editing: AddDeviceView.Draft?
     @State private var showScanner = false
     @State private var pairing: DiscoveredCider?
+    @State private var showCiderConnect = false
     /// Set when the person picks "Enter an Access Token Instead", and acted on
     /// once the pairing sheet has finished closing.
     @State private var manualEntry: DiscoveredCider?
@@ -18,6 +19,7 @@ struct DevicesView: View {
         NavigationStack {
             List {
                 statusSection
+                ciderConnectSection
                 savedSection
                 nearbySection
             }
@@ -37,6 +39,11 @@ struct DevicesView: View {
                             showScanner = true
                         } label: {
                             Label("Scan QR Code", systemImage: "qrcode.viewfinder")
+                        }
+                        Button {
+                            showCiderConnect = true
+                        } label: {
+                            Label("Cider Connect Public API", systemImage: "dot.radiowaves.left.and.right")
                         }
                     } label: {
                         Image(systemName: "plus")
@@ -64,12 +71,58 @@ struct DevicesView: View {
                     editing = AddDeviceView.Draft(payload: payload)
                 }
             }
+            .sheet(isPresented: $showCiderConnect) {
+                CiderConnectSheet(link: store.ciderConnectURL) { link in
+                    store.saveCiderConnectURL(link)
+                    player.connectToCiderConnect(link: link)
+                }
+            }
             .task { await store.scan() }
             .refreshable { await store.scan() }
         }
     }
 
     // MARK: - Sections
+
+    private var ciderConnectSection: some View {
+        Section("Cider Connect") {
+            if let link = store.ciderConnectURL {
+                Button {
+                    player.connectToCiderConnect(link: link)
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Connect with Cider Connect").foregroundStyle(.primary)
+                            Text("Public API · read-only")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if player.isCiderPublicConnection, player.isConnected {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                        } else {
+                            Image(systemName: "dot.radiowaves.left.and.right")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                Button("Change Public API Link") { showCiderConnect = true }
+                Button("Forget Public API Link", role: .destructive) {
+                    if player.isCiderPublicConnection { player.disconnect() }
+                    store.removeCiderConnectURL()
+                }
+            } else {
+                Button {
+                    showCiderConnect = true
+                } label: {
+                    Label("Add Cider Public API Link", systemImage: "plus.circle")
+                }
+                Text("Shows the current or most recently played track. Playback controls and browsing aren't available through this link.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
 
     private var statusSection: some View {
         Section {
@@ -79,7 +132,7 @@ struct DevicesView: View {
                     .foregroundStyle(statusColor)
                     .frame(width: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(player.device?.name ?? "Not connected")
+                    Text(player.connectionName)
                         .font(.headline)
                     Text(statusText)
                         .font(.subheadline)
@@ -204,10 +257,95 @@ struct DevicesView: View {
     private var statusText: String {
         switch player.link {
         case .live: return "Connected, live updates on"
-        case .polling: return "Connected"
+        case .polling: return player.isCiderPublicConnection ? "Connected · read-only" : "Connected"
         case .connecting: return "Connecting…"
         case .failed(let message): return message
         case .idle: return "Choose a computer below"
+        }
+    }
+}
+
+// MARK: - Cider Public API link
+
+private struct CiderConnectSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var link: String
+    @State private var testResult: String?
+    @State private var testSucceeded = false
+    @State private var isTesting = false
+    var onConnect: (String) -> Void
+
+    init(link: String?, onConnect: @escaping (String) -> Void) {
+        _link = State(initialValue: link ?? "")
+        self.onConnect = onConnect
+    }
+
+    private var cleanedLink: String {
+        link.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var isValid: Bool {
+        CiderPublicAPIClient.isValidLink(cleanedLink)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Public API Link") {
+                    TextField("Paste Cider's public API link", text: $link)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                        .onChange(of: link) { _, _ in testResult = nil }
+                } footer: {
+                    Text("Create or copy the link from Cider's Public API settings. Anyone with this link can read your current or most recently played track and playback position. Plasma stores it in Keychain.")
+                }
+
+                Section {
+                    Button {
+                        Task { await testLink() }
+                    } label: {
+                        HStack {
+                            Text("Test Link")
+                            if isTesting { Spacer(); ProgressView() }
+                        }
+                    }
+                    .disabled(!isValid || isTesting)
+                    if let testResult {
+                        Text(testResult)
+                            .font(.footnote)
+                            .foregroundStyle(testSucceeded ? Color.green : Color.secondary)
+                    }
+                }
+            }
+            .navigationTitle("Cider Connect")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Connect") {
+                        onConnect(cleanedLink)
+                        dismiss()
+                    }
+                    .disabled(!isValid)
+                }
+            }
+        }
+    }
+
+    private func testLink() async {
+        guard let client = CiderPublicAPIClient(link: cleanedLink) else { return }
+        isTesting = true
+        defer { isTesting = false }
+        do {
+            _ = try await client.fetch()
+            testSucceeded = true
+            testResult = "Cider's Public API responded. Playback data refreshes every 15 seconds."
+        } catch {
+            testSucceeded = false
+            testResult = error.localizedDescription
         }
     }
 }

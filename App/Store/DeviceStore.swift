@@ -7,6 +7,7 @@ import PlasmaKit
 @MainActor
 final class DeviceStore {
     private(set) var devices: [CiderEndpoint]
+    private(set) var ciderConnectURL: String?
     private(set) var discovered: [DiscoveredCider] = []
     private(set) var isScanning = false
     private(set) var scanProgress = 0.0
@@ -14,6 +15,18 @@ final class DeviceStore {
 
     init() {
         devices = DeviceVault.loadDevices()
+        ciderConnectURL = DeviceVault.ciderConnectURL
+    }
+
+    func saveCiderConnectURL(_ url: String) {
+        let value = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        DeviceVault.ciderConnectURL = value
+        ciderConnectURL = value
+    }
+
+    func removeCiderConnectURL() {
+        DeviceVault.ciderConnectURL = nil
+        ciderConnectURL = nil
     }
 
     func token(for endpoint: CiderEndpoint) -> String? {

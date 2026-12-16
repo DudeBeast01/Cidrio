@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import PlasmaKit
 
-/// Everything the player screens show, kept in sync with Cider over its
-/// Socket.IO events (with REST polling as a safety net).
+/// Playback and browse state from a paired Cider computer, or playback-only
+/// snapshots from a Cider Public API link.
 @Observable
 @MainActor
 final class PlayerStore {
@@ -20,6 +20,7 @@ final class PlayerStore {
     }
 
     private(set) var device: CiderEndpoint?
+    private(set) var isCiderPublicConnection = false
     private(set) var link: Link = .idle
     private(set) var nowPlaying: MediaAttributes?
     private(set) var isPlaying = false
@@ -37,6 +38,7 @@ final class PlayerStore {
     /// Screen, Live Activity and widget can follow.
     @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored private var client: CiderClient?
+    @ObservationIgnored private var publicClient: CiderPublicAPIClient?
     @ObservationIgnored private var session: Task<Void, Never>?
     @ObservationIgnored private var lyricsTask: Task<Void, Never>?
     @ObservationIgnored private var anchorTime = 0.0
@@ -44,6 +46,19 @@ final class PlayerStore {
 
     var isConnected: Bool {
         link == .live || link == .polling
+    }
+
+    var canControl: Bool {
+        isConnected && client != nil
+    }
+
+    var canBrowse: Bool {
+        isConnected && music != nil
+    }
+
+    var connectionName: String {
+        if isCiderPublicConnection { return "Cider Connect" }
+        return device?.name ?? "Not connected"
     }
 
     /// Changes when the app connects to a computer, or switches computers, so
@@ -55,8 +70,12 @@ final class PlayerStore {
     // MARK: - Connection
 
     func autoConnect(using devices: DeviceStore) {
-        guard device == nil, let active = devices.activeDevice else { return }
-        connect(to: active)
+        guard device == nil, !isCiderPublicConnection else { return }
+        if let active = devices.activeDevice {
+            connect(to: active)
+        } else if let link = DeviceVault.ciderConnectURL {
+            connectToCiderConnect(link: link)
+        }
     }
 
     func connect(to endpoint: CiderEndpoint) {
@@ -75,13 +94,33 @@ final class PlayerStore {
         }
     }
 
+    func connectToCiderConnect(link: String) {
+        disconnect()
+        isCiderPublicConnection = true
+        lastError = nil
+        DeviceVault.activeID = nil
+
+        guard let publicClient = CiderPublicAPIClient(link: link) else {
+            self.link = .failed(CiderPublicAPIError.invalidLink.localizedDescription)
+            lastError = CiderPublicAPIError.invalidLink.localizedDescription
+            return
+        }
+        self.publicClient = publicClient
+        self.link = .connecting
+        session = Task { [weak self] in
+            await self?.runPublicSession(client: publicClient)
+        }
+    }
+
     func disconnect() {
         session?.cancel()
         session = nil
         lyricsTask?.cancel()
         client = nil
+        publicClient = nil
         music = nil
         device = nil
+        isCiderPublicConnection = false
         link = .idle
         nowPlaying = nil
         isPlaying = false
@@ -93,6 +132,10 @@ final class PlayerStore {
 
     /// Called when the app returns to the foreground.
     func resumeIfNeeded() {
+        if isCiderPublicConnection, let link = DeviceVault.ciderConnectURL {
+            connectToCiderConnect(link: link)
+            return
+        }
         guard let device else { return }
         switch link {
         case .idle, .failed:
@@ -100,6 +143,48 @@ final class PlayerStore {
         default:
             break
         }
+    }
+
+    private func runPublicSession(client: CiderPublicAPIClient) async {
+        while !Task.isCancelled {
+            do {
+                let snapshot = try await client.fetch()
+                guard !Task.isCancelled else { return }
+                link = .polling
+                lastError = nil
+                adoptPublic(snapshot)
+            } catch {
+                guard !Task.isCancelled else { return }
+                lastError = error.localizedDescription
+                if !isConnected { link = .failed(error.localizedDescription) }
+            }
+            try? await Task.sleep(nanoseconds: 15_000_000_000)
+        }
+    }
+
+    private func adoptPublic(_ snapshot: CiderPublicState) {
+        let info = snapshot.currentTrack?.mediaAttributes
+        let changed = key(info) != key(nowPlaying)
+        nowPlaying = info
+        isPlaying = snapshot.isPlaying
+
+        if let trackDuration = info?.duration, trackDuration > 0 {
+            duration = trackDuration
+        } else if let playbackDuration = snapshot.playback?.durationMs, playbackDuration > 0 {
+            duration = playbackDuration / 1000
+        } else {
+            duration = 0
+        }
+
+        let now = Date()
+        reanchor(snapshot.position(at: now))
+        if changed {
+            queue = []
+            lyricsTask?.cancel()
+            lyrics = nil
+            lyricsState = .unavailable
+        }
+        onChange?()
     }
 
     private func runSession(client: CiderClient, endpoint: CiderEndpoint) async {
@@ -340,26 +425,30 @@ final class PlayerStore {
     }
 
     func togglePlay() {
+        guard canControl else { return }
         AppSettings.shared.tap()
         setPlaying(!isPlaying)
         run { try await $0.playPause() }
     }
 
-    func next() { AppSettings.shared.tap(); run { try await $0.next() } }
-    func previous() { AppSettings.shared.tap(); run { try await $0.previous() } }
+    func next() { guard canControl else { return }; AppSettings.shared.tap(); run { try await $0.next() } }
+    func previous() { guard canControl else { return }; AppSettings.shared.tap(); run { try await $0.previous() } }
 
     func seek(to seconds: Double) {
+        guard canControl else { return }
         defer { onChange?() }
         reanchor(seconds)
         run { try await $0.seek(to: seconds) }
     }
 
     func commitVolume() {
+        guard canControl else { return }
         let level = volume
         run { try await $0.setVolume(level) }
     }
 
     func toggleShuffle() {
+        guard canControl else { return }
         shuffleOn.toggle()
         run { client in
             try await client.toggleShuffle()
@@ -367,6 +456,7 @@ final class PlayerStore {
     }
 
     func cycleRepeat() {
+        guard canControl else { return }
         repeatMode = (repeatMode + 1) % 3
         run { client in
             try await client.toggleRepeat()
@@ -378,22 +468,26 @@ final class PlayerStore {
     }
 
     func toggleFavorite() {
+        guard canControl else { return }
         let newValue = !(nowPlaying?.inFavorites ?? false)
         nowPlaying?.inFavorites = newValue
         run { try await $0.setRating(newValue ? 1 : 0) }
     }
 
     func suggestLess() {
+        guard canControl else { return }
         nowPlaying?.inFavorites = false
         run { try await $0.setRating(-1) }
     }
 
     func addToLibrary() {
+        guard canControl else { return }
         nowPlaying?.inLibrary = true
         run { try await $0.addToLibrary() }
     }
 
     func play(_ resource: AMResource) {
+        guard canControl else { return }
         run { client in
             if let href = resource.href, !href.isEmpty {
                 try await client.playItem(href: href)
@@ -404,11 +498,13 @@ final class PlayerStore {
     }
 
     func playShuffled(_ resource: AMResource) {
+        guard canControl else { return }
         play(resource)
         if !shuffleOn { toggleShuffle() }
     }
 
     func playNext(_ resource: AMResource) {
+        guard canControl else { return }
         run { try await $0.playNext(type: resource.type ?? "songs", id: resource.id) }
         Task {
             try? await Task.sleep(nanoseconds: 600_000_000)
@@ -417,6 +513,7 @@ final class PlayerStore {
     }
 
     func playLater(_ resource: AMResource) {
+        guard canControl else { return }
         run { try await $0.playLater(type: resource.type ?? "songs", id: resource.id) }
         Task {
             try? await Task.sleep(nanoseconds: 600_000_000)

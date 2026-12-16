@@ -12,7 +12,7 @@ struct SearchView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if !player.isConnected {
+                if !player.canBrowse {
                     NotConnectedView()
                 } else if let results, !results.isEmpty {
                     ScrollView {
@@ -69,7 +69,7 @@ struct SearchView: View {
 
     private func search() async {
         let query = term.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty, let music = player.music else {
+        guard !query.isEmpty, player.canBrowse, let music = player.music else {
             results = nil
             failure = nil
             searchedQuery = nil

@@ -79,7 +79,11 @@ final class NowPlayingCoordinator {
             } else {
                 scheduleSilenceStop()
             }
-            installCommands()
+            if player.canControl {
+                installCommands()
+            } else {
+                removeCommands()
+            }
             updateInfoCenter(info, player: player, position: position)
         } else {
             stopSilence()
@@ -240,6 +244,13 @@ final class NowPlayingCoordinator {
     private func removeCommands() {
         for (command, token) in commandTokens { command.removeTarget(token) }
         commandTokens.removeAll()
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.isEnabled = false
+        center.pauseCommand.isEnabled = false
+        center.togglePlayPauseCommand.isEnabled = false
+        center.nextTrackCommand.isEnabled = false
+        center.previousTrackCommand.isEnabled = false
+        center.changePlaybackPositionCommand.isEnabled = false
     }
 
     private func perform(_ action: NowPlayingAction) {

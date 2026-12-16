@@ -95,6 +95,7 @@ struct MiniPlayer: View {
                     .frame(width: 40, height: 40)
             }
             .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+            .disabled(!player.canControl)
 
             // The collapsed bar only has room for play and pause.
             if placement != .inline {
@@ -106,6 +107,7 @@ struct MiniPlayer: View {
                         .frame(width: 40, height: 40)
                 }
                 .accessibilityLabel("Next")
+                .disabled(!player.canControl)
             }
         }
         .buttonStyle(.plain)
@@ -133,9 +135,14 @@ struct NotConnectedView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label("Not Connected", systemImage: "desktopcomputer")
+            Label(
+                player.isCiderPublicConnection ? "Playback Only" : "Not Connected",
+                systemImage: player.isCiderPublicConnection ? "eye" : "desktopcomputer"
+            )
         } description: {
-            if case .failed(let message) = player.link {
+            if player.isCiderPublicConnection {
+                Text("Cider's Public API shares playback details only. Connect to a computer to browse or control music.")
+            } else if case .failed(let message) = player.link {
                 Text(message)
             } else if player.link == .connecting {
                 Text("Connecting to your computer…")

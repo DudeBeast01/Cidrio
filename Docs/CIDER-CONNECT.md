@@ -1,7 +1,9 @@
 # Cider Connect: what is known
 
-Checked on 16 December 2026. Plasma has no Cider Connect code yet. This file records what
-the public record says, so nothing in Stages 1 to 3 gets invented.
+Checked on 16 December 2026. Plasma supports Cider Public API links as a separate,
+read-only playback connection. It does not implement Cider's native account/device linking
+or remote-control protocol. This file records what the public record says about that native
+protocol, so nothing in Stages 1 to 3 gets invented.
 
 Status words:
 
@@ -12,6 +14,15 @@ Status words:
 
 "UI text" means a string from Cider's translation file. It describes what the product does
 for people. It is not a description of the protocol.
+
+## Public playback API used by Plasma
+
+The Public API link is separate from native Cider Connect. Plasma makes a GET request to the
+HTTPS link supplied by the person using the app, then refreshes every 15 seconds. The response
+may include `status`, `playback`, `track`, and `lastPlayed.track`. Plasma uses the current or
+last-played track and the playback position, duration, timestamp, and rate. This path is
+read-only: it does not expose browsing, queue data, or playback commands. The link is stored in
+the Keychain and is not included in the source code.
 
 ## 1. Sign-in (Stage 1)
 
@@ -74,7 +85,7 @@ for people. It is not a description of the protocol.
   Realtime Database. It could not be found again, it predates Cider 4, and nothing in Cider's
   own repositories backs it up. Do not build on it.
 
-## 6. What Stage 1 needs before any code is written
+## 6. What future native Cider Connect sign-in needs before code is written
 
 1. The text of the Taproom API pages that cover sign-in, copied from a browser.
 2. Confirmation from the Cider team that third-party apps may sign in through Taproom, and

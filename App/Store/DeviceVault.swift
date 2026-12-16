@@ -8,6 +8,8 @@ enum DeviceVault {
     private static let devicesKey = "plasma.devices"
     private static let activeKey = "plasma.activeDevice"
     private static let keychainService = "plasma.token"
+    private static let ciderConnectService = "plasma.ciderConnect"
+    private static let ciderConnectAccount = "public-link"
 
     static func loadDevices() -> [CiderEndpoint] {
         guard let data = UserDefaults.standard.data(forKey: devicesKey) else { return [] }
@@ -56,5 +58,36 @@ enum DeviceVault {
         item[kSecValueData as String] = data
         item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
         SecItemAdd(item as CFDictionary, nil)
+    }
+
+    // MARK: - Cider Public API link
+
+    private static var ciderConnectQuery: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: ciderConnectService,
+            kSecAttrAccount as String: ciderConnectAccount,
+        ]
+    }
+
+    static var ciderConnectURL: String? {
+        get {
+            var request = ciderConnectQuery
+            request[kSecReturnData as String] = true
+            request[kSecMatchLimit as String] = kSecMatchLimitOne
+            var result: AnyObject?
+            guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
+                  let data = result as? Data
+            else { return nil }
+            return String(data: data, encoding: .utf8)
+        }
+        set {
+            SecItemDelete(ciderConnectQuery as CFDictionary)
+            guard let newValue, !newValue.isEmpty, let data = newValue.data(using: .utf8) else { return }
+            var item = ciderConnectQuery
+            item[kSecValueData as String] = data
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+            SecItemAdd(item as CFDictionary, nil)
+        }
     }
 }

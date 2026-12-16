@@ -11,7 +11,7 @@ struct RadioView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if !player.isConnected {
+                if !player.canBrowse {
                     NotConnectedView()
                 } else if stations.isEmpty {
                     if isLoading {
@@ -46,7 +46,7 @@ struct RadioView: View {
     }
 
     private func load(force: Bool) async {
-        guard player.isConnected, let music = player.music else { return }
+        guard player.canBrowse, let music = player.music else { return }
         let key = player.browseKey
         if !force, key == loadedKey, !stations.isEmpty { return }
         isLoading = true

@@ -14,7 +14,7 @@ struct LibraryView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if player.isConnected {
+                if player.canBrowse {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             if !pinned.albums.isEmpty {
@@ -67,7 +67,7 @@ struct LibraryView: View {
     /// Starts Recently Added over. Without `force` it only does so for a new
     /// computer, so coming back from an album keeps your place in the list.
     private func reset(force: Bool) {
-        guard player.isConnected, let music = player.music else { return }
+        guard player.canBrowse, let music = player.music else { return }
         if !force, loadedKey == player.browseKey { return }
         loadedKey = player.browseKey
         recent.reset(path: AppleMusicService.recentlyAddedPath, music: music)
@@ -223,7 +223,7 @@ struct LibrarySectionView: View {
     private func refresh() async { reset(force: true) }
 
     private func reset(force: Bool) {
-        guard player.isConnected, let music = player.music else { return }
+        guard player.canBrowse, let music = player.music else { return }
         if !force, loadedKey == player.browseKey { return }
         loadedKey = player.browseKey
         list.reset(path: section.path, music: music)

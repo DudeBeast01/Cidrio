@@ -32,6 +32,9 @@ struct NowPlayingView: View {
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showDevices) { DevicesView() }
+        .onChange(of: player.isCiderPublicConnection) { _, isPublic in
+            if isPublic { mode = .artwork }
+        }
     }
 
     /// Full screen has no sheet to swipe away, so the grabber is a button
@@ -140,6 +143,8 @@ struct NowPlayingView: View {
             .accessibilityLabel("More")
         }
         .fixedSize()
+        .disabled(!player.canControl)
+        .opacity(player.canControl ? 1 : 0.6)
     }
 
     // MARK: - Controls
@@ -157,10 +162,18 @@ struct NowPlayingView: View {
                 .padding(.bottom, 19)
             }
             ScrubberView()
+            if player.isCiderPublicConnection {
+                Label("Cider Connect · Read Only", systemImage: "eye")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .padding(.top, 4)
+            }
             transport
                 .padding(.top, 26)
             VolumeRow()
                 .padding(.top, 46)
+                .disabled(!player.canControl)
+                .opacity(player.canControl ? 1 : 0.45)
             bottomBar
                 .padding(.top, 16)
         }
@@ -186,6 +199,8 @@ struct NowPlayingView: View {
         }
         .padding(.horizontal, 28)
         .buttonStyle(TransportButtonStyle())
+        .disabled(!player.canControl)
+        .opacity(player.canControl ? 1 : 0.55)
     }
 
     private var bottomBar: some View {
@@ -193,12 +208,12 @@ struct NowPlayingView: View {
             bottomButton(
                 mode == .lyrics ? "quote.bubble.fill" : "quote.bubble",
                 active: mode == .lyrics,
-                enabled: player.nowPlaying?.hasLyrics != false
+                enabled: player.canControl && player.nowPlaying?.hasLyrics != false
             ) { toggle(.lyrics) }
             Spacer()
             bottomButton("desktopcomputer") { showDevices = true }
             Spacer()
-            bottomButton("list.bullet", active: mode == .queue) { toggle(.queue) }
+            bottomButton("list.bullet", active: mode == .queue, enabled: player.canControl) { toggle(.queue) }
         }
         .padding(.horizontal, 28)
     }
@@ -310,6 +325,8 @@ struct ScrubberView: View {
                         }
                     }
                 )
+                .disabled(!player.canControl)
+                .opacity(player.canControl ? 1 : 0.55)
                 ZStack {
                     HStack {
                         Text(formatTime(position))
@@ -396,9 +413,11 @@ struct QueueView: View {
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 10) {
                     modeButton("shuffle", on: player.shuffleOn) { player.toggleShuffle() }
+                        .disabled(!player.canControl)
                     modeButton(player.repeatMode == 1 ? "repeat.1" : "repeat", on: player.repeatMode != 0) {
                         player.cycleRepeat()
                     }
+                    .disabled(!player.canControl)
                 }
             }
         }
