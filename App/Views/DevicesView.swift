@@ -291,12 +291,14 @@ private struct CiderConnectSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Public API Link") {
+                Section {
                     TextField("Paste Cider's public API link", text: $link)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
                         .onChange(of: link) { _, _ in testResult = nil }
+                } header: {
+                    Text("Public API Link")
                 } footer: {
                     Text("Create or copy the link from Cider's Public API settings. Anyone with this link can read your current or most recently played track and playback position. Plasma stores it in Keychain.")
                 }
