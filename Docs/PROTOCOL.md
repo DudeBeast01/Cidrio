@@ -11,7 +11,8 @@ should be confirmed against a real Cider.
 | REST base `http://<host>:10767/api/v1/playback/…` | Verified (public Cider docs and third-party clients) |
 | Auth header `apptoken: <token>` when Cider has auth on | Verified (public docs) |
 | `GET /active` answers 204 when Cider is up; 401/403 when a token is needed | Assumed (used for discovery) |
-| Cider API only binds loopback in some versions; bridges republish on `10768` | Reported by a third-party client, not confirmed |
+| Cider API only binds loopback unless a remote has been paired in LAN mode (and Cider needs a restart after pairing) | Stated in Cider's 4.0.25 changelog; not tested here. See `CIDER-CONNECT.md` |
+| Bridges republish the API on `10768` | Reported by a third-party client, not confirmed |
 
 ## Socket.IO live events
 
