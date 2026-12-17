@@ -45,7 +45,11 @@ struct SearchView: View {
             .navigationTitle("Search")
             .devicesToolbar()
             .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
-            .searchable(text: $term, prompt: "Songs, Albums, Artists")
+            // The field stays in the navigation bar, as in Apple Music. With the default
+            // placement the system moves it to the bottom and draws the Search tab as its
+            // own circle even when the tab bar is full size.
+            .searchable(text: $term, placement: .navigationBarDrawer(displayMode: .always),
+                        prompt: "Songs, Albums, Artists")
             .task(id: term) { await search() }
         }
     }
