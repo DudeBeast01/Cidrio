@@ -1,0 +1,200 @@
+Resolve Package Graph
+    t =    34.94s     Check for interrupting elements affecting "Plasma" Application
+    t =    35.56s         Wait for com.apple.springboard to idle
+    t =    35.69s     Synthesize event
+    t =    36.43s     Wait for io.github.dudebeast01.plasma to idle
+
+    t =    38.96s Swipe up Target Application 'io.github.dudebeast01.plasma'
+    t =    38.96s     Wait for io.github.dudebeast01.plasma to idle
+    t =    38.97s     Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    40.58s     Check for interrupting elements affecting "Plasma" Application
+    t =    40.83s         Wait for com.apple.springboard to idle
+    t =    40.96s     Synthesize event
+    t =    42.10s     Wait for io.github.dudebeast01.plasma to idle
+    t =    44.48s Swipe up Target Application 'io.github.dudebeast01.plasma'
+    t =    44.48s     Wait for io.github.dudebeast01.plasma to idle
+    t =    44.49s     Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    45.30s     Check for interrupting elements affecting "Plasma" Application
+    t =    46.21s         Wait for com.apple.springboard to idle
+    t =    46.36s     Synthesize event
+    t =    47.10s     Wait for io.github.dudebeast01.plasma to idle
+    t =    49.44s Swipe up Target Application 'io.github.dudebeast01.plasma'
+    t =    49.44s     Wait for io.github.dudebeast01.plasma to idle
+    t =    49.45s     Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    50.05s     Check for interrupting elements affecting "Plasma" Application
+    t =    50.36s         Wait for com.apple.springboard to idle
+    t =    50.45s     Synthesize event
+    t =    51.11s     Wait for io.github.dudebeast01.plasma to idle
+    t =    55.48s Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    56.03s Added attachment named 'library-02-collapsed'
+    t =    56.04s Swipe down Target Application 'io.github.dudebeast01.plasma'
+    t =    56.04s     Wait for io.github.dudebeast01.plasma to idle
+    t =    56.05s     Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    56.21s     Check for interrupting elements affecting "Plasma" Application
+    t =    57.48s         Wait for com.apple.springboard to idle
+    t =    57.60s     Synthesize event
+Resolve Package Graph
+    t =    58.06s     Wait for io.github.dudebeast01.plasma to idle
+    t =    60.42s Swipe down Target Application 'io.github.dudebeast01.plasma'
+    t =    60.42s     Wait for io.github.dudebeast01.plasma to idle
+    t =    60.43s     Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    61.19s     Check for interrupting elements affecting "Plasma" Application
+
+    t =    61.43s         Wait for com.apple.springboard to idle
+    t =    61.56s     Synthesize event
+    t =    62.58s     Wait for io.github.dudebeast01.plasma to idle
+    t =    64.83s Swipe down Target Application 'io.github.dudebeast01.plasma'
+    t =    64.83s     Wait for io.github.dudebeast01.plasma to idle
+    t =    64.84s     Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    65.05s     Check for interrupting elements affecting "Plasma" Application
+    t =    65.17s         Wait for com.apple.springboard to idle
+    t =    65.30s     Synthesize event
+    t =    65.74s     Wait for io.github.dudebeast01.plasma to idle
+    t =    66.52s Swipe down Target Application 'io.github.dudebeast01.plasma'
+    t =    66.52s     Wait for io.github.dudebeast01.plasma to idle
+    t =    66.53s     Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    66.64s     Check for interrupting elements affecting "Plasma" Application
+    t =    66.73s         Wait for com.apple.springboard to idle
+    t =    66.82s     Synthesize event
+    t =    67.24s     Wait for io.github.dudebeast01.plasma to idle
+    t =    67.78s Swipe down Target Application 'io.github.dudebeast01.plasma'
+    t =    67.78s     Wait for io.github.dudebeast01.plasma to idle
+    t =    67.86s     Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    67.99s     Check for interrupting elements affecting "Plasma" Application
+    t =    68.09s         Wait for com.apple.springboard to idle
+    t =    68.16s     Synthesize event
+    t =    68.59s     Wait for io.github.dudebeast01.plasma to idle
+    t =    69.10s Swipe down Target Application 'io.github.dudebeast01.plasma'
+    t =    69.10s     Wait for io.github.dudebeast01.plasma to idle
+    t =    69.10s     Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    69.20s     Check for interrupting elements affecting "Plasma" Application
+    t =    69.63s         Wait for com.apple.springboard to idle
+    t =    69.73s     Synthesize event
+    t =    70.39s     Wait for io.github.dudebeast01.plasma to idle
+    t =    71.01s Swipe down Target Application 'io.github.dudebeast01.plasma'
+    t =    71.01s     Wait for io.github.dudebeast01.plasma to idle
+    t =    71.06s     Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    71.34s     Check for interrupting elements affecting "Plasma" Application
+    t =    71.48s         Wait for com.apple.springboard to idle
+    t =    71.55s     Synthesize event
+    t =    71.96s     Wait for io.github.dudebeast01.plasma to idle
+    t =    72.49s Swipe down Target Application 'io.github.dudebeast01.plasma'
+    t =    72.49s     Wait for io.github.dudebeast01.plasma to idle
+    t =    72.53s     Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    72.66s     Check for interrupting elements affecting "Plasma" Application
+    t =    72.80s         Wait for com.apple.springboard to idle
+    t =    72.90s     Synthesize event
+    t =    73.34s     Wait for io.github.dudebeast01.plasma to idle
+    t =    75.86s Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    76.34s Added attachment named 'library-03-expanded-again'
+    t =    76.35s Checking existence of `"Search" Button`
+Resolve Package Graph
+
+    t =    77.17s Checking existence of `"Search" Button`
+    t =    77.26s Tap "Search" Button
+    t =    77.26s     Wait for io.github.dudebeast01.plasma to idle
+    t =    77.27s     Find the "Search" Button
+    t =    77.38s     Check for interrupting elements affecting "magnifyingglass" Button
+    t =    77.50s         Wait for com.apple.springboard to idle
+    t =    77.60s     Synthesize event
+    t =    77.96s     Wait for io.github.dudebeast01.plasma to idle
+    t =    82.90s Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    83.35s Added attachment named 'library-04-search-tapped'
+    t =    83.35s Tear Down
+Resolve Package Graph
+
+Test Case '-[PlasmaUITests.DemoFlows testLibraryCollapse]' passed (84.048 seconds).
+Test Case '-[PlasmaUITests.DemoFlows testSearchTab]' started.
+    t =     0.00s Start Test at 2026-12-17 08:02:24.280
+    t =     0.06s Set Up
+    t =     0.07s Open io.github.dudebeast01.plasma
+    t =     0.07s     Launch io.github.dudebeast01.plasma
+    t =     0.07s         Terminate io.github.dudebeast01.plasma:17312
+Resolve Package Graph
+2026-12-17 08:02:24.667 xcodebuild[13635:46184] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-17 08:02:24.667 xcodebuild[13635:46184] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-17 08:02:24.669 xcodebuild[13635:46184] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+
+2026-12-17 08:02:27.552 xcodebuild[13635:46184] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-17 08:02:27.552 xcodebuild[13635:46184] [MT] IDELaunchParametersSnapshot: no debugger version
+Resolve Package Graph
+2026-12-17 08:02:27.577 xcodebuild[13635:46184] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+    t =     3.91s         Setting up automation session
+
+    t =    11.17s         Wait for io.github.dudebeast01.plasma to idle
+<unknown>:0: warning: -[PlasmaUITests.DemoFlows testSearchTab] : This method can lead to UI unresponsiveness if called on the main thread. Consider using the asynchronous activate/deactivate API instead for calls from the main thread.
+    t =    14.33s Waiting 30.0s for TabBar (First Match) to exist
+    t =    15.38s     Checking `Expect predicate `existsNoRetry == 1` for object TabBar (First Match)`
+    t =    15.39s         Checking existence of `TabBar (First Match)`
+    t =    23.85s Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    24.25s Added attachment named 'search-01-open'
+    t =    24.25s Waiting 5.0s for SearchField (First Match) to exist
+Resolve Package Graph
+    t =    25.32s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    25.32s         Checking existence of `SearchField (First Match)`
+
+    t =    25.45s Tap SearchField (First Match)
+    t =    25.45s     Wait for io.github.dudebeast01.plasma to idle
+    t =    25.46s     Find the SearchField (First Match)
+    t =    25.62s     Check for interrupting elements affecting "Songs, Albums, Artists" SearchField
+    t =    25.69s         Wait for com.apple.springboard to idle
+    t =    25.78s     Synthesize event
+    t =    26.11s     Wait for io.github.dudebeast01.plasma to idle
+    t =    31.51s Type 'a' into "Songs, Albums, Artists" SearchField
+    t =    31.51s     Wait for io.github.dudebeast01.plasma to idle
+    t =    31.62s     Find the "Songs, Albums, Artists" SearchField
+    t =    37.67s     Check for interrupting elements affecting "Songs, Albums, Artists" SearchField
+    t =    38.06s         Wait for com.apple.springboard to idle
+    t =    38.19s     Synthesize event
+    t =    40.03s     Wait for io.github.dudebeast01.plasma to idle
+    t =    44.42s Find the Target Application 'io.github.dudebeast01.plasma'
+    t =    46.99s Added attachment named 'search-02-typed'
+    t =    47.00s Tear Down
+Resolve Package Graph
+
+Test Case '-[PlasmaUITests.DemoFlows testSearchTab]' passed (51.165 seconds).
+Test Suite 'DemoFlows' passed at 2026-12-17 08:03:15.444.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 210.723 (210.738) seconds
+Test Suite 'PlasmaUITests.xctest' passed at 2026-12-17 08:03:15.446.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 210.723 (210.740) seconds
+Test Suite 'All tests' passed at 2026-12-17 08:03:15.446.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 210.723 (210.741) seconds
+2026-12-17 08:03:15.781 xcodebuild[13635:46184] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-17 08:03:15.803 xcodebuild[13635:46184] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-17 08:03:15.816 xcodebuild[13635:46184] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-17 08:03:16.112 xcodebuild[13635:46184] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-17 08:03:16.112 xcodebuild[13635:46184] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-17 08:03:16.114 xcodebuild[13635:46184] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+Resolve Package Graph
+
+Resolve Package Graph
+
+Resolve Package Graph
+
+Resolve Package Graph
+
+Resolve Package Graph
+
+Resolve Package Graph
+
+Resolve Package Graph
+
+Resolve Package Graph
+
+Resolve Package Graph
+
+Resolve Package Graph
+
+Resolve Package Graph
+
+2026-12-17 08:04:19.175 xcodebuild[13635:46184] [MT] IDETestOperationsObserverDebug: 312.732 elapsed -- Testing started completed.
+2026-12-17 08:04:19.175 xcodebuild[13635:46184] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 08:04:19.176 xcodebuild[13635:46184] [MT] IDETestOperationsObserverDebug: 312.732 sec, +312.732 sec -- end
+Resolve Package Graph
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Project-Switchboard/Project-Switchboard/build/flows.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
