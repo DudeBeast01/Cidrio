@@ -37,10 +37,11 @@ struct ResourceMenu: View {
                 Label("Play Later", systemImage: "text.line.last.and.arrowtriangle.forward")
             }
         }
-        if resource.kind == .album {
+        if resource.kind == .album || resource.kind == .song {
             let isPinned = pinned.isPinned(resource)
+            let noun = resource.kind == .song ? "Song" : "Album"
             Button { pinned.toggle(resource) } label: {
-                Label(isPinned ? "Unpin Album" : "Pin Album",
+                Label(isPinned ? "Unpin \(noun)" : "Pin \(noun)",
                       systemImage: isPinned ? "pin.slash" : "pin")
             }
         }

@@ -16,8 +16,9 @@ final class AppSettings {
     var lockScreenControls: Bool {
         didSet { save(lockScreenControls, "settings.lockScreen"); NowPlayingCoordinator.shared.refresh() }
     }
-    var liveActivity: Bool {
-        didSet { save(liveActivity, "settings.liveActivity"); NowPlayingCoordinator.shared.refresh() }
+    /// How big the lyrics are on the player.
+    var lyricsSize: LyricsSize {
+        didSet { UserDefaults.standard.set(lyricsSize.rawValue, forKey: "settings.lyricsSize") }
     }
     var hasOnboarded: Bool { didSet { save(hasOnboarded, "settings.hasOnboarded") } }
 
@@ -35,7 +36,7 @@ final class AppSettings {
         autoReconnect = d.object(forKey: "settings.autoReconnect") as? Bool ?? true
         showQualityBadge = d.object(forKey: "settings.qualityBadge") as? Bool ?? true
         lockScreenControls = d.object(forKey: "settings.lockScreen") as? Bool ?? true
-        liveActivity = d.object(forKey: "settings.liveActivity") as? Bool ?? true
+        lyricsSize = LyricsSize(rawValue: d.string(forKey: "settings.lyricsSize") ?? "") ?? .standard
         hasOnboarded = d.bool(forKey: "settings.hasOnboarded")
         theme = AppTheme(rawValue: d.string(forKey: "settings.theme") ?? "") ?? .plasma
     }
@@ -48,5 +49,31 @@ final class AppSettings {
     func tap(_ style: UIImpactFeedbackGenerator.FeedbackStyle = .light) {
         guard hapticsEnabled else { return }
         UIImpactFeedbackGenerator(style: style).impactOccurred()
+    }
+}
+
+/// Lyrics text size, chosen in Settings.
+enum LyricsSize: String, CaseIterable, Identifiable {
+    case small, standard, large, extraLarge
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .small: "Small"
+        case .standard: "Standard"
+        case .large: "Large"
+        case .extraLarge: "Extra Large"
+        }
+    }
+
+    /// Multiplies the standard lyrics size.
+    var scale: CGFloat {
+        switch self {
+        case .small: 0.82
+        case .standard: 1
+        case .large: 1.18
+        case .extraLarge: 1.36
+        }
     }
 }

@@ -31,13 +31,13 @@ enum Changelog {
                 "Word-by-word lyrics that follow the song, with a lift on long held notes and dots for instrumental breaks",
                 "A full-screen player that opens out of the mini player",
                 "Apple's own Liquid Glass tab bar with a mini player that tucks into it, and a Search button that splits off when the bar collapses",
-                "Home, New, Radio, Library and Search tabs, with pinned albums and infinite scrolling",
+                "Home, New, Radio, Library and Search tabs, with pinned albums and songs and infinite scrolling",
+                "Play and Shuffle at the top of your Songs list",
                 "Album pages that take the colour of the artwork",
                 "Album art cached on your phone for faster loading",
-                "A Live Activity on the Lock Screen and in the Dynamic Island, with artwork, progress, previous, play/pause and next",
                 "The system's Now Playing card on the Lock Screen, with its own controls and scrubber",
                 "A Home Screen widget in small and medium sizes",
-                "Settings: haptics, Lock Screen options and image cache",
+                "Settings: haptics, lyrics size, Lock Screen options and image cache",
                 "Themes: Christmas (limited time), Beach and 2099, with their own colours, scenery and moving details",
                 "App icons: Christmas, Beach, 2099, Graphite and Sunset, chosen in Settings",
                 "A welcome tour the first time the app opens, which you can replay from Settings",
@@ -96,22 +96,10 @@ struct ChangelogView: View {
                 .foregroundStyle(.white.opacity(0.13))
                 .offset(x: 170, y: -30)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("LATEST RELEASE")
-                    .font(.caption2.weight(.heavy))
-                    .tracking(1.4)
-                    .foregroundStyle(.white.opacity(0.75))
-                Text(entry.version)
-                    .font(.system(size: 64, weight: .heavy, design: .rounded))
-                Text(entry.title.isEmpty ? "Plasma \(entry.version)" : entry.title)
-                    .font(.title3.weight(.semibold))
-                HStack(spacing: 6) {
-                    if !entry.added.isEmpty { CountPill(count: entry.added.count, label: "new", colour: .white) }
-                    if !entry.changed.isEmpty { CountPill(count: entry.changed.count, label: "improved", colour: .white) }
-                    if !entry.removed.isEmpty { CountPill(count: entry.removed.count, label: "retired", colour: .white) }
-                }
-                .padding(.top, 4)
-            }
+            Text(entry.version)
+                .font(.system(size: 88, weight: .black))
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
             .foregroundStyle(.white)
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -122,7 +110,7 @@ struct ChangelogView: View {
                 .padding(20)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         }
-        .frame(height: 230)
+        .frame(height: 170)
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .contentShape(Rectangle())
         .padding(12)

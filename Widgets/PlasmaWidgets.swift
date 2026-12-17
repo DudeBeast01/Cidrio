@@ -1,13 +1,11 @@
 import SwiftUI
 import WidgetKit
-import ActivityKit
 import AppIntents
 
 @main
 struct PlasmaWidgets: WidgetBundle {
     var body: some Widget {
         NowPlayingWidget()
-        NowPlayingLiveActivity()
     }
 }
 
@@ -137,114 +135,5 @@ private struct ArtworkTile: View {
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.14, style: .continuous))
-    }
-}
-
-// MARK: - Live Activity
-
-struct NowPlayingLiveActivity: Widget {
-    var body: some WidgetConfiguration {
-        ActivityConfiguration(for: PlasmaActivityAttributes.self) { context in
-            LockScreenView(state: context.state)
-                .padding(16)
-                .activityBackgroundTint(Color.black.opacity(0.45))
-                .activitySystemActionForegroundColor(.white)
-        } dynamicIsland: { context in
-            DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    ArtworkTile(image: artwork(), size: 52)
-                }
-                DynamicIslandExpandedRegion(.center) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(context.state.title).font(.headline).lineLimit(1)
-                        Text(context.state.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 10) {
-                        ActivityProgress(state: context.state)
-                        ActivityControls(state: context.state)
-                    }
-                }
-            } compactLeading: {
-                ArtworkTile(image: artwork(), size: 22)
-            } compactTrailing: {
-                Image(systemName: context.state.isPlaying ? "waveform" : "pause.fill")
-                    .foregroundStyle(.tint)
-            } minimal: {
-                ArtworkTile(image: artwork(), size: 22)
-            }
-        }
-    }
-
-    private func artwork() -> UIImage? {
-        SharedStore.readArtwork().flatMap { UIImage(data: $0) }
-    }
-}
-
-private struct LockScreenView: View {
-    let state: PlasmaActivityAttributes.ContentState
-
-    var body: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 12) {
-                ArtworkTile(
-                    image: SharedStore.readArtwork().flatMap { UIImage(data: $0) },
-                    size: 58
-                )
-                .id(state.artworkVersion)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(state.title).font(.headline).lineLimit(1)
-                    Text(state.artist).font(.subheadline).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: state.isPlaying ? "waveform" : "pause.fill")
-                    .symbolEffect(.variableColor.iterative, isActive: state.isPlaying)
-            }
-            ActivityProgress(state: state)
-            ActivityControls(state: state)
-        }
-        .foregroundStyle(.white)
-    }
-}
-
-private struct ActivityProgress: View {
-    let state: PlasmaActivityAttributes.ContentState
-
-    var body: some View {
-        if state.isPlaying, state.duration > 0 {
-            let start = state.updated.addingTimeInterval(-state.position)
-            let end = start.addingTimeInterval(state.duration)
-            ProgressView(timerInterval: start ... end, countsDown: false) {
-                EmptyView()
-            } currentValueLabel: {
-                EmptyView()
-            }
-            .tint(.white)
-        } else {
-            ProgressView(value: min(state.position, max(state.duration, 1)), total: max(state.duration, 1))
-                .tint(.white.opacity(0.7))
-        }
-    }
-}
-
-private struct ActivityControls: View {
-    let state: PlasmaActivityAttributes.ContentState
-
-    var body: some View {
-        HStack(spacing: 40) {
-            Button(intent: PreviousTrackActivityIntent()) {
-                Image(systemName: "backward.fill").font(.title3)
-            }
-            Button(intent: TogglePlaybackActivityIntent()) {
-                Image(systemName: state.isPlaying ? "pause.fill" : "play.fill").font(.title2)
-            }
-            Button(intent: NextTrackActivityIntent()) {
-                Image(systemName: "forward.fill").font(.title3)
-            }
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(.white)
     }
 }

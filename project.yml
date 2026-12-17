@@ -48,7 +48,6 @@ targets:
           NSAllowsLocalNetworking: true
         UIBackgroundModes:
           - audio
-        NSSupportsLiveActivities: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.dudebeast01.plasma

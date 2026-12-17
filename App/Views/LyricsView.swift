@@ -141,7 +141,8 @@ private struct LyricsLines: View {
                     distance: isActive ? 0 : abs(line.id - current),
                     isActive: isActive,
                     time: isActive ? time : 0,
-                    relaxed: relaxed
+                    relaxed: relaxed,
+                    sizeScale: AppSettings.shared.lyricsSize.scale
                 )
                 .equatable()
                 .id(line.id)
@@ -161,14 +162,19 @@ private struct LyricLineRow: View, Equatable {
     /// Playback time, passed only to active lines so the rest never redraw.
     let time: Double
     let relaxed: Bool
+    /// From Settings > Lyrics > Text Size.
+    let sizeScale: CGFloat
 
-    @ScaledMetric(relativeTo: .largeTitle) private var fontSize: CGFloat = 36
+    @ScaledMetric(relativeTo: .largeTitle) private var baseFontSize: CGFloat = 36
+
+    private var fontSize: CGFloat { baseFontSize * sizeScale }
 
     static func == (lhs: LyricLineRow, rhs: LyricLineRow) -> Bool {
         lhs.distance == rhs.distance
             && lhs.isActive == rhs.isActive
             && lhs.time == rhs.time
             && lhs.relaxed == rhs.relaxed
+            && lhs.sizeScale == rhs.sizeScale
             && lhs.line == rhs.line
     }
 
@@ -304,19 +310,19 @@ private struct InterludeDots: View {
 
     var body: some View {
         let progress = end > begin ? min(max((time - begin) / (end - begin), 0), 1) : 0
-        HStack(spacing: 10) {
+        HStack(spacing: 7) {
             ForEach(0 ..< 3, id: \.self) { index in
                 let fill = isActive ? min(max(progress * 3 - Double(index), 0), 1) : 0
                 let breathing = isActive ? 1 + 0.15 * sin(time * 2.4 + Double(index) * 0.6) : 0.8
                 Circle()
                     .fill(.white.opacity(0.4 + 0.6 * fill))
-                    .frame(width: 14, height: 14)
+                    .frame(width: 9, height: 9)
                     .scaleEffect(breathing)
             }
         }
         // Only there during the break itself; before and after, it takes no room.
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: isActive ? 36 : 0)
+        .frame(height: isActive ? 26 : 0)
         .opacity(isActive ? 1 : 0)
         .clipped()
         .animation(.smooth(duration: 0.45), value: isActive)

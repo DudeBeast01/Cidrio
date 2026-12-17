@@ -38,12 +38,23 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Picker("Text Size", selection: $settings.lyricsSize) {
+                        ForEach(LyricsSize.allCases) { size in
+                            Text(size.title).tag(size)
+                        }
+                    }
+                } header: {
+                    Text("Lyrics")
+                } footer: {
+                    Text("How big the words are on the player. Long lines wrap onto more rows at the larger sizes.")
+                }
+
+                Section {
                     Toggle("Lock Screen Controls", isOn: $settings.lockScreenControls)
-                    Toggle("Live Activity", isOn: $settings.liveActivity)
                 } header: {
                     Text("Lock Screen")
                 } footer: {
-                    Text("Shows the song on the Lock Screen and in the Dynamic Island, with play, skip and a progress bar. To stay running in the background, Plasma plays a silent track while music is playing, which uses a little battery. Turn both off to stop it.")
+                    Text("Shows the song on the Lock Screen with play, skip and a progress bar. To stay running in the background, Plasma plays a silent track while music is playing, which uses a little battery. Turn it off to stop it.")
                 }
 
                 Section {

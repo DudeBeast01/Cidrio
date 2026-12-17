@@ -75,25 +75,52 @@ struct LibraryView: View {
     }
 }
 
-/// Albums pinned from the context menu, as a row of artwork at the top.
+/// Things pinned from the context menu (albums and songs), three to a row
+/// with the title underneath, as in Apple Music's Library.
 private struct PinnedShelf: View {
     let albums: [PinnedAlbum]
 
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: 3)
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Pinned")
-                .font(.title2.bold())
-                .padding(.horizontal)
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 14) {
-                    ForEach(albums) { album in
-                        ResourceTile(resource: album.resource, width: 130)
-                    }
-                }
-                .padding(.horizontal)
+        LazyVGrid(columns: columns, spacing: 18) {
+            ForEach(albums) { pin in
+                PinnedTile(resource: pin.resource)
             }
         }
+        .padding(.horizontal)
         .padding(.vertical, 12)
+    }
+}
+
+private struct PinnedTile: View {
+    @Environment(PlayerStore.self) private var player
+    let resource: AMResource
+
+    var body: some View {
+        Group {
+            if resource.opensDetail {
+                NavigationLink(value: resource) { content }
+            } else {
+                Button { player.play(resource) } label: { content }
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu { ResourceMenu(resource: resource) }
+    }
+
+    private var content: some View {
+        VStack(spacing: 6) {
+            ArtworkView(
+                artwork: resource.attributes?.artwork,
+                pixelSize: 360,
+                cornerRadius: 12
+            )
+            Text(resource.title)
+                .font(.subheadline)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+        }
     }
 }
 
@@ -114,7 +141,8 @@ private struct CategoryRow: View {
             HStack(spacing: 14) {
                 Image(systemName: symbol)
                     .font(.title3)
-                    .foregroundStyle(Color.accentColor)
+                    // White on the dark themes; black on light ones so it stays visible.
+                    .foregroundStyle(.primary)
                     .frame(width: 32)
                 Text(section.title)
                     .font(.title3)
@@ -176,6 +204,9 @@ struct LibrarySectionView: View {
         let items = visible
         ScrollView {
             LazyVStack(spacing: 0) {
+                if section == .songs, !items.isEmpty {
+                    SongsPlayRow(songs: items)
+                }
                 if section == .albums {
                     LazyVGrid(columns: ResourceGrid.columns, spacing: 20) {
                         ForEach(Array(items.enumerated()), id: \.offset) { _, item in
@@ -268,5 +299,33 @@ struct PagedFooter: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 20)
+    }
+}
+
+/// Play and Shuffle at the top of the Songs list, as in Apple Music. They
+/// start from the songs loaded so far (respecting the search and sort).
+private struct SongsPlayRow: View {
+    @Environment(PlayerStore.self) private var player
+    let songs: [AMResource]
+
+    var body: some View {
+        HStack(spacing: 12) {
+            button("Play", "play.fill") { player.playList(songs, shuffled: false) }
+            button("Shuffle", "shuffle") { player.playList(songs, shuffled: true) }
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 12)
+    }
+
+    private func button(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: symbol)
+                .font(.headline)
+                .foregroundStyle(Color.accentColor)
+                .frame(maxWidth: .infinity)
+                .frame(height: 50)
+                .background(.primary.opacity(0.12), in: .rect(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
     }
 }

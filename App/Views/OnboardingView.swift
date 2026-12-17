@@ -50,7 +50,7 @@ struct OnboardingView: View {
             text: "Everything you expect from Apple Music, with a few extras.",
             points: [
                 ("square.grid.2x2", "New and Radio tabs to discover music"),
-                ("pin", "Pin favourite albums to the top of Library"),
+                ("pin", "Pin favourite albums and songs to the top of Library"),
                 ("paintpalette", "Album pages take the colour of the artwork"),
             ]
         ),

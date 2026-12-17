@@ -34,7 +34,7 @@ final class PlayerStore {
     var lastError: String?
 
     /// Called when the track, play state or position jumps, so the Lock
-    /// Screen, Live Activity and widget can follow.
+    /// Screen and widget can follow.
     @ObservationIgnored var onChange: (() -> Void)?
     @ObservationIgnored private var client: CiderClient?
     @ObservationIgnored private var session: Task<Void, Never>?
@@ -406,6 +406,33 @@ final class PlayerStore {
     func playShuffled(_ resource: AMResource) {
         play(resource)
         if !shuffleOn { toggleShuffle() }
+    }
+
+    /// Plays a list of songs from the first one, lining up the next ones behind
+    /// it. Cider takes one song per request, so this stops at `limit` songs
+    /// rather than queueing a whole library.
+    func playList(_ items: [AMResource], shuffled: Bool, limit: Int = 50) {
+        var songs = items.filter { $0.kind == .song }
+        guard !songs.isEmpty else { return }
+        if shuffled { songs.shuffle() }
+        let batch = Array(songs.prefix(limit))
+        AppSettings.shared.tap()
+        run { client in
+            let first = batch[0]
+            if let href = first.href, !href.isEmpty {
+                try await client.playItem(href: href)
+            } else if let type = first.type {
+                try await client.playItem(type: type, id: first.id)
+            }
+            for song in batch.dropFirst() {
+                try await client.playLater(type: song.type ?? "songs", id: song.id)
+            }
+        }
+        if shuffled, !shuffleOn { toggleShuffle() }
+        Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await refreshQueue()
+        }
     }
 
     func playNext(_ resource: AMResource) {

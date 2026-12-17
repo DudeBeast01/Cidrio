@@ -18,29 +18,14 @@ struct DevicesView: View {
         NavigationStack {
             List {
                 statusSection
-                savedSection
                 nearbySection
+                savedSection
+                addSection
             }
             .navigationTitle("Devices")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button {
-                            editing = AddDeviceView.Draft()
-                        } label: {
-                            Label("Add Manually", systemImage: "plus")
-                        }
-                        Button {
-                            showScanner = true
-                        } label: {
-                            Label("Scan QR Code", systemImage: "qrcode.viewfinder")
-                        }
-                    } label: {
-                        Image(systemName: "plus")
-                    }
                 }
             }
             .sheet(item: $editing) { draft in
@@ -71,19 +56,37 @@ struct DevicesView: View {
 
     // MARK: - Sections
 
+    private var isConnecting: Bool {
+        if case .connecting = player.link { return true }
+        return false
+    }
+
     private var statusSection: some View {
         Section {
-            HStack(spacing: 12) {
-                Image(systemName: statusSymbol)
-                    .font(.title2)
-                    .foregroundStyle(statusColor)
-                    .frame(width: 32)
+            HStack(spacing: 14) {
+                ZStack {
+                    if isConnecting {
+                        ProgressView()
+                    } else {
+                        Image(systemName: statusSymbol)
+                            .font(.title2)
+                            .foregroundStyle(statusColor)
+                    }
+                }
+                .frame(width: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(player.device?.name ?? "Not connected")
+                    Text(player.device?.name ?? "Not Connected")
                         .font(.headline)
                     Text(statusText)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                }
+            }
+            if player.isConnected {
+                Button("Disconnect", role: .destructive) { player.disconnect() }
+            } else if case .failed = player.link, let device = player.device {
+                Button { player.connect(to: device) } label: {
+                    Label("Try Again", systemImage: "arrow.clockwise")
                 }
             }
             if let error = player.lastError {
@@ -95,9 +98,9 @@ struct DevicesView: View {
     }
 
     private var savedSection: some View {
-        Section("My Computers") {
+        Section {
             if store.devices.isEmpty {
-                Text("No computers yet. Make sure its visible on the network, or add one with the + button.")
+                Text("Nothing saved yet. Computers you connect to appear here, so next time it is one tap.")
                     .foregroundStyle(.secondary)
             }
             ForEach(store.devices) { device in
@@ -108,7 +111,9 @@ struct DevicesView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(device.name).foregroundStyle(.primary)
-                            Text(device.address)
+                            Text(player.device?.id == device.id && player.isConnected
+                                 ? "Connected \u{00B7} \(device.address)"
+                                 : "Tap to connect \u{00B7} \(device.address)")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -116,6 +121,19 @@ struct DevicesView: View {
                         if player.device?.id == device.id, player.isConnected {
                             Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                         }
+                    }
+                }
+                .contextMenu {
+                    Button {
+                        editing = AddDeviceView.Draft(device: device, token: store.token(for: device))
+                    } label: {
+                        Label("Edit", systemImage: "pencil")
+                    }
+                    Button(role: .destructive) {
+                        if player.device?.id == device.id { player.disconnect() }
+                        store.remove(device)
+                    } label: {
+                        Label("Delete", systemImage: "trash")
                     }
                 }
                 .swipeActions {
@@ -133,6 +151,31 @@ struct DevicesView: View {
                     .tint(.blue)
                 }
             }
+        } header: {
+            Text("My Computers")
+        } footer: {
+            if !store.devices.isEmpty {
+                Text("Swipe left, or touch and hold, to edit or delete.")
+            }
+        }
+    }
+
+    private var addSection: some View {
+        Section {
+            Button {
+                showScanner = true
+            } label: {
+                Label("Scan QR Code", systemImage: "qrcode.viewfinder")
+            }
+            Button {
+                editing = AddDeviceView.Draft()
+            } label: {
+                Label("Enter Address Manually", systemImage: "keyboard")
+            }
+        } header: {
+            Text("Add a Computer")
+        } footer: {
+            Text("Use these if Cider doesn't show up above, for example on another network.")
         }
     }
 
@@ -152,7 +195,7 @@ struct DevicesView: View {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Cider on \(found.host)").foregroundStyle(.primary)
-                            Text(found.needsToken ? "Tap to request access" : "Ready to connect")
+                            Text(found.needsToken ? "Tap to ask Cider for access" : "Tap to connect")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -177,7 +220,11 @@ struct DevicesView: View {
                 }
             }
         } header: {
-            Text("Nearby")
+            Text("On Your Network")
+        } footer: {
+            if !store.isScanning, store.newlyDiscovered.isEmpty {
+                Text("Cider needs to be open on your computer, with its API on, and this phone on the same Wi-Fi.")
+            }
         }
     }
 
@@ -207,7 +254,7 @@ struct DevicesView: View {
         case .polling: return "Connected"
         case .connecting: return "Connecting…"
         case .failed(let message): return message
-        case .idle: return "Choose a computer below"
+        case .idle: return "Pick a computer below, or add one."
         }
     }
 }

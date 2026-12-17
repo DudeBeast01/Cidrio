@@ -1,12 +1,11 @@
-import ActivityKit
 import AVFoundation
 import MediaPlayer
 import UIKit
 import WidgetKit
 import PlasmaKit
 
-/// Puts what Cider is playing on the phone's Lock Screen, in the Dynamic
-/// Island and in the Home Screen widget.
+/// Puts what Cider is playing on the phone's Lock Screen and in the Home
+/// Screen widget.
 ///
 /// Cider plays on the computer, so the phone has no audio of its own, and iOS
 /// would suspend Plasma as soon as it left the screen. To stay alive (and to
@@ -18,7 +17,6 @@ final class NowPlayingCoordinator {
 
     private weak var player: PlayerStore?
     private var silence: AVAudioPlayer?
-    private var activity: Activity<PlasmaActivityAttributes>?
     private var stopTask: Task<Void, Never>?
     private var commandTokens: [(MPRemoteCommand, Any)] = []
     private var artworkKey = ""
@@ -29,7 +27,6 @@ final class NowPlayingCoordinator {
     func attach(_ player: PlayerStore) {
         self.player = player
         player.onChange = { [weak self] in self?.refresh() }
-        NowPlayingBridge.handler = { [weak self] action in self?.perform(action) }
         NotificationCenter.default.addObserver(
             forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -38,7 +35,6 @@ final class NowPlayingCoordinator {
                 Task { @MainActor in self?.refresh() }
             }
         }
-        activity = Activity<PlasmaActivityAttributes>.activities.first
         refresh()
     }
 
@@ -86,20 +82,12 @@ final class NowPlayingCoordinator {
             removeCommands()
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
         }
-
-        // Live Activity.
-        if settings.liveActivity {
-            updateActivity(info, player: player, position: position)
-        } else {
-            endActivity()
-        }
     }
 
     private func tearDown() {
         stopSilence()
         removeCommands()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-        endActivity()
     }
 
     private func reloadWidgets(key: String) {
@@ -240,41 +228,5 @@ final class NowPlayingCoordinator {
     private func removeCommands() {
         for (command, token) in commandTokens { command.removeTarget(token) }
         commandTokens.removeAll()
-    }
-
-    private func perform(_ action: NowPlayingAction) {
-        switch action {
-        case .playPause: player?.togglePlay()
-        case .next: player?.next()
-        case .previous: player?.previous()
-        }
-    }
-
-    // MARK: - Live Activity
-
-    private func updateActivity(_ info: MediaAttributes, player: PlayerStore, position: Double) {
-        let state = PlasmaActivityAttributes.ContentState(
-            title: info.displayName,
-            artist: info.artistName ?? "",
-            isPlaying: player.isPlaying,
-            duration: player.duration,
-            position: position,
-            updated: Date(),
-            artworkVersion: artworkVersion
-        )
-        let content = ActivityContent(state: state, staleDate: nil)
-        if let activity {
-            Task { await activity.update(content) }
-        } else if ActivityAuthorizationInfo().areActivitiesEnabled {
-            activity = try? Activity.request(attributes: PlasmaActivityAttributes(), content: content, pushType: nil)
-        }
-    }
-
-    private func endActivity() {
-        let running = Activity<PlasmaActivityAttributes>.activities
-        activity = nil
-        for item in running {
-            Task { await item.end(nil, dismissalPolicy: .immediate) }
-        }
     }
 }
