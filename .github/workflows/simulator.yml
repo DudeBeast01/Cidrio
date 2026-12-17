@@ -1,0 +1,156 @@
+name: Simulator
+
+# Runs the app in the iOS simulator against the built-in demo Cider, takes
+# screenshots of each screen and records the tab bar collapsing while the page
+# scrolls. Run it by hand from the Actions tab and pick the `no-cider-test`
+# branch (the demo mode lives there). Results go to two places:
+#   - the `simulator-shots` artifact on the run
+#   - the `ci-screenshots` branch, in a `run-<number>` folder
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  BUNDLE_ID: io.github.dudebeast01.plasma
+
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check this branch has the demo mode
+        run: |
+          if ! grep -q PlasmaSim project.yml; then
+            echo "This branch has no demo mode or simulator tests. Run the workflow on no-cider-test."
+            exit 1
+          fi
+
+      - name: Select the newest Xcode
+        run: |
+          latest=$(ls -d /Applications/Xcode_2[67]*.app | sort -V | tail -1)
+          echo "Using $latest"
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Pick and boot an iPhone simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          d = json.load(sys.stdin)["devices"]
+          runtimes = sorted((k for k in d if "iOS" in k),
+                            key=lambda k: [int(x) for x in re.findall(r"\d+", k.split("iOS-")[-1])], reverse=True)
+          for rt in runtimes:
+              phones = [x for x in d[rt] if x["name"].startswith("iPhone")]
+              pro = [x for x in phones if x["name"].endswith(" Pro")]
+              pick = pro or phones
+              if pick:
+                  print(pick[0]["udid"]); break
+          ')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$UDID" || true
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Build for the simulator
+        run: |
+          mkdir -p build/shots
+          set -o pipefail
+          xcodebuild \
+            -project PlasmaRemote.xcodeproj \
+            -scheme PlasmaSim \
+            -destination "id=$UDID" \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO \
+            build-for-testing 2>&1 | tee build/xcodebuild.log | grep -E "error:|\*\* .* \*\*" || true
+          test -d build/dd/Build/Products/Debug-iphonesimulator/Plasma.app
+
+      - name: Install the app
+        run: xcrun simctl install "$UDID" build/dd/Build/Products/Debug-iphonesimulator/Plasma.app
+
+      - name: Screenshots of each screen
+        continue-on-error: true
+        run: |
+          shoot() {
+            name=$1; shift
+            xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BUNDLE_ID" -demoAutoStart YES -settings.hasOnboarded YES "$@"
+            sleep 10
+            xcrun simctl io "$UDID" screenshot "build/shots/$name.png"
+          }
+          shoot tab-home -demoTab home
+          shoot tab-new -demoTab new
+          shoot tab-radio -demoTab radio
+          shoot tab-library -demoTab library
+          shoot tab-search -demoTab search
+          shoot player -demoTab home -demoOpenPlayer YES
+          shoot theme-christmas -demoTab home -settings.theme christmas
+          shoot theme-beach -demoTab home -settings.theme beach
+          shoot theme-future -demoTab home -settings.theme future
+          xcrun simctl terminate "$UDID" "$BUNDLE_ID" 2>/dev/null || true
+
+      - name: Scrolling flows with video
+        continue-on-error: true
+        run: |
+          xcrun simctl io "$UDID" recordVideo --codec=h264 --force build/shots/flows.mp4 &
+          REC=$!
+          sleep 2
+          TEST_RUNNER_SHOT_DIR="$PWD/build/shots" xcodebuild \
+            -project PlasmaRemote.xcodeproj \
+            -scheme PlasmaSim \
+            -destination "id=$UDID" \
+            -derivedDataPath build/dd \
+            -resultBundlePath build/flows.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            test-without-building 2>&1 | tee build/xcodebuild-test.log | grep -E "error:|Test Case|\*\* .* \*\*" || true
+          kill -INT $REC || true
+          wait $REC || true
+
+      - name: Note what ran
+        run: |
+          {
+            echo "commit: $GITHUB_SHA"
+            echo "branch: $GITHUB_REF_NAME"
+            echo "date: $(date -u)"
+            xcrun simctl list devices | grep "$UDID" || true
+            xcodebuild -version
+          } > build/shots/INFO.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator-shots
+          path: |
+            build/shots
+            build/xcodebuild*.log
+            build/flows.xcresult
+
+      - name: Publish to the ci-screenshots branch
+        if: always()
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir ../pub && cd ../pub
+          git init -q
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q origin ci-screenshots; then
+            git checkout -q -b ci-screenshots FETCH_HEAD
+          else
+            git checkout -q --orphan ci-screenshots
+          fi
+          mkdir -p "run-${GITHUB_RUN_NUMBER}"
+          cp -R "${GITHUB_WORKSPACE}/build/shots/." "run-${GITHUB_RUN_NUMBER}/"
+          tail -n 200 "${GITHUB_WORKSPACE}/build/xcodebuild-test.log" > "run-${GITHUB_RUN_NUMBER}/test-log-tail.txt" 2>/dev/null || true
+          git add -A
+          git commit -q -m "Simulator run ${GITHUB_RUN_NUMBER} (${GITHUB_REF_NAME} ${GITHUB_SHA::7})"
+          git push -q origin HEAD:ci-screenshots
