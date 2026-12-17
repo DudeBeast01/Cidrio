@@ -18,7 +18,7 @@ struct NowPlayingView: View {
 
     var body: some View {
         ZStack {
-            AmbientBackground(colors: palette)
+            AmbientBackground(artwork: player.nowPlaying?.artwork, colors: palette)
                 .ignoresSafeArea()
 
             ThemeParticles(theme: AppSettings.shared.activeTheme)

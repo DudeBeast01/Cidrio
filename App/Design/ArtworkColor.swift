@@ -53,3 +53,58 @@ enum ArtworkColor {
         return String(format: "%02X%02X%02X", byte(best.r), byte(best.g), byte(best.b))
     }
 }
+
+/// The colours for the player's moving backdrop, taken from the artwork
+/// itself the way Apple Music does: a 3 x 3 grid of the colours found in each
+/// part of the picture, made richer and kept dark enough for white text.
+enum ArtworkMesh {
+    @MainActor private static var cache: [URL: [Color]] = [:]
+
+    /// Nine colours, row by row from the top left, or nil if the image can't be loaded.
+    @MainActor
+    static func colors(for artwork: Artwork?) async -> [Color]? {
+        guard let url = artwork?.imageURL(size: 120) else { return nil }
+        if let hit = cache[url] { return hit }
+        guard let image = await ArtworkLoader.shared.image(for: url)?.cgImage,
+              let colors = sample(image) else { return nil }
+        cache[url] = colors
+        return colors
+    }
+
+    private static func sample(_ image: CGImage) -> [Color]? {
+        let side = 24, cells = 3, block = side / cells
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        guard let context = CGContext(
+            data: &pixels, width: side, height: side, bitsPerComponent: 8,
+            bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+
+        var result: [Color] = []
+        for row in 0 ..< cells {
+            for column in 0 ..< cells {
+                var r = 0.0, g = 0.0, b = 0.0
+                for y in 0 ..< block {
+                    for x in 0 ..< block {
+                        let i = ((row * block + y) * side + column * block + x) * 4
+                        r += Double(pixels[i]); g += Double(pixels[i + 1]); b += Double(pixels[i + 2])
+                    }
+                }
+                let n = Double(block * block) * 255
+                result.append(adjusted(r / n, g / n, b / n))
+            }
+        }
+        return result
+    }
+
+    /// Richer colour, but never so light that white text is hard to read, or so dark it goes black.
+    private static func adjusted(_ r: Double, _ g: Double, _ b: Double) -> Color {
+        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+        UIColor(red: r, green: g, blue: b, alpha: 1).getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        saturation = min(1, saturation * 1.3)
+        brightness = min(0.6, max(0.2, brightness * 0.95))
+        return Color(UIColor(hue: hue, saturation: saturation, brightness: brightness, alpha: 1))
+    }
+}

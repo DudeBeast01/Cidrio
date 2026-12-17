@@ -83,29 +83,37 @@ struct ArtworkView: View {
 /// The slowly drifting colour field behind Now Playing, built from the
 /// artwork's own palette.
 struct AmbientBackground: View {
+    /// The artwork the colours come from. The palette is used until it loads,
+    /// and when it can't.
+    var artwork: Artwork?
     var colors: [Color]
+
+    @State private var sampled: [Color]?
 
     private static let fallback = [Color(hex: "27456E"), Color(hex: "132A4A"), Color(hex: "0B1424")]
 
     private var mesh: [Color] {
+        if let sampled { return sampled }
         let base = colors.isEmpty ? Self.fallback : colors
         return (0 ..< 9).map { base[$0 % base.count] }
     }
 
     private func drift(_ time: Double, _ speed: Double, _ phase: Double) -> Float {
-        Float(sin(time * speed + phase) * 0.07)
+        Float(sin(time * speed + phase) * 0.11)
     }
 
+    /// The inner points wander so the colours slowly flow into each other.
     private func points(at time: Double) -> [SIMD2<Float>] {
+        func wander(_ x: Float, _ y: Float, _ n: Double) -> SIMD2<Float> {
+            SIMD2<Float>(x + drift(time, 0.31 + n * 0.05, n), y + drift(time, 0.27 + n * 0.04, n + 2))
+        }
         let topX: Float = 0.5 + drift(time, 0.30, 0)
         let leftY: Float = 0.5 + drift(time, 0.40, 1)
-        let centerX: Float = 0.5 + drift(time, 0.50, 2)
-        let centerY: Float = 0.5 + drift(time, 0.35, 3)
         let rightY: Float = 0.5 + drift(time, 0.45, 4)
         let bottomX: Float = 0.5 + drift(time, 0.33, 5)
         return [
             SIMD2<Float>(0, 0), SIMD2<Float>(topX, 0), SIMD2<Float>(1, 0),
-            SIMD2<Float>(0, leftY), SIMD2<Float>(centerX, centerY), SIMD2<Float>(1, rightY),
+            SIMD2<Float>(0, leftY), wander(0.5, 0.5, 3), SIMD2<Float>(1, rightY),
             SIMD2<Float>(0, 1), SIMD2<Float>(bottomX, 1), SIMD2<Float>(1, 1),
         ]
     }
@@ -119,7 +127,11 @@ struct AmbientBackground: View {
                 colors: mesh
             )
         }
-        .overlay(Color.black.opacity(0.28))
+        .overlay(Color.black.opacity(0.12))
+        .task(id: artwork?.url) {
+            let next = await ArtworkMesh.colors(for: artwork)
+            withAnimation(.easeInOut(duration: 1.2)) { sampled = next }
+        }
     }
 }
 
