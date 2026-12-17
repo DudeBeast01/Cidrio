@@ -2,6 +2,9 @@ import SwiftUI
 import VisionKit
 import PlasmaKit
 
+/// Your computers: tap one to connect, swipe to edit or delete, and use the
+/// plus to add another by finding it on the network, scanning a QR code or
+/// typing its address.
 struct DevicesView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(DeviceStore.self) private var store
@@ -9,7 +12,11 @@ struct DevicesView: View {
 
     @State private var editing: AddDeviceView.Draft?
     @State private var showScanner = false
+    @State private var showNearby = false
     @State private var pairing: DiscoveredCider?
+    /// What was picked in the Nearby sheet, acted on once that sheet has closed
+    /// (two sheets can't change places in one go).
+    @State private var nearbyChoice: DiscoveredCider?
     /// Set when the person picks "Enter an Access Token Instead", and acted on
     /// once the pairing sheet has finished closing.
     @State private var manualEntry: DiscoveredCider?
@@ -17,19 +24,68 @@ struct DevicesView: View {
     var body: some View {
         NavigationStack {
             List {
-                statusSection
-                nearbySection
-                savedSection
-                addSection
+                ForEach(store.devices) { device in
+                    row(for: device)
+                }
+                if let error = player.lastError {
+                    Section {
+                        Text(error)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+                }
             }
-            .navigationTitle("Devices")
+            .overlay {
+                if store.devices.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Computers", systemImage: "desktopcomputer")
+                    } description: {
+                        Text("Tap the plus to find Cider on your network, scan a QR code or type an address.")
+                    }
+                }
+            }
+            .navigationTitle("My Computers")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button {
+                            showNearby = true
+                        } label: {
+                            Label("Find on Network", systemImage: "wifi")
+                        }
+                        Button {
+                            showScanner = true
+                        } label: {
+                            Label("Scan QR Code", systemImage: "qrcode.viewfinder")
+                        }
+                        Button {
+                            editing = AddDeviceView.Draft()
+                        } label: {
+                            Label("Enter Manually", systemImage: "keyboard")
+                        }
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("Add a Computer")
+                }
             }
             .sheet(item: $editing) { draft in
                 AddDeviceView(draft: draft)
+            }
+            .sheet(isPresented: $showNearby, onDismiss: {
+                if let found = nearbyChoice {
+                    nearbyChoice = nil
+                    choose(found)
+                }
+            }) {
+                NearbySheet { found in
+                    nearbyChoice = found
+                    showNearby = false
+                }
             }
             .sheet(item: $pairing, onDismiss: {
                 if let found = manualEntry {
@@ -49,195 +105,98 @@ struct DevicesView: View {
                     editing = AddDeviceView.Draft(payload: payload)
                 }
             }
-            .task { await store.scan() }
-            .refreshable { await store.scan() }
         }
     }
 
-    // MARK: - Sections
+    // MARK: - Rows
+
+    private func row(for device: CiderEndpoint) -> some View {
+        let isActive = player.device?.id == device.id
+        return Button {
+            store.markActive(device)
+            player.connect(to: device)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "desktopcomputer")
+                    .font(.title2)
+                    .foregroundStyle(isActive ? statusColor : .secondary)
+                    .frame(width: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(device.name).foregroundStyle(.primary)
+                    Text(isActive ? statusText : device.address)
+                        .font(.footnote)
+                        .foregroundStyle(isActive && isFailed ? Color.orange : Color.secondary)
+                }
+                Spacer()
+                if isActive {
+                    if isConnecting {
+                        ProgressView()
+                    } else if player.isConnected {
+                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    }
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .swipeActions {
+            Button(role: .destructive) {
+                delete(device)
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+            Button {
+                edit(device)
+            } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            .tint(.blue)
+        }
+        .contextMenu {
+            if isActive, player.isConnected {
+                Button { player.disconnect() } label: {
+                    Label("Disconnect", systemImage: "eject")
+                }
+            }
+            Button { edit(device) } label: {
+                Label("Edit", systemImage: "pencil")
+            }
+            Button(role: .destructive) { delete(device) } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+    }
+
+    private func edit(_ device: CiderEndpoint) {
+        editing = AddDeviceView.Draft(device: device, token: store.token(for: device))
+    }
+
+    private func delete(_ device: CiderEndpoint) {
+        if player.device?.id == device.id { player.disconnect() }
+        store.remove(device)
+    }
+
+    /// A computer picked in the Nearby sheet: ask Cider for access, or connect.
+    private func choose(_ found: DiscoveredCider) {
+        if found.needsToken {
+            // Cider shows an Allow prompt on the computer.
+            pairing = found
+        } else {
+            let endpoint = CiderEndpoint(name: "Cider on \(found.host)", host: found.host, port: found.port)
+            store.save(endpoint, token: nil)
+            player.connect(to: endpoint)
+        }
+    }
+
+    // MARK: - Status
 
     private var isConnecting: Bool {
         if case .connecting = player.link { return true }
         return false
     }
 
-    private var statusSection: some View {
-        Section {
-            HStack(spacing: 14) {
-                ZStack {
-                    if isConnecting {
-                        ProgressView()
-                    } else {
-                        Image(systemName: statusSymbol)
-                            .font(.title2)
-                            .foregroundStyle(statusColor)
-                    }
-                }
-                .frame(width: 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(player.device?.name ?? "Not Connected")
-                        .font(.headline)
-                    Text(statusText)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            if player.isConnected {
-                Button("Disconnect", role: .destructive) { player.disconnect() }
-            } else if case .failed = player.link, let device = player.device {
-                Button { player.connect(to: device) } label: {
-                    Label("Try Again", systemImage: "arrow.clockwise")
-                }
-            }
-            if let error = player.lastError {
-                Text(error)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-            }
-        }
-    }
-
-    private var savedSection: some View {
-        Section {
-            if store.devices.isEmpty {
-                Text("Nothing saved yet. Computers you connect to appear here, so next time it is one tap.")
-                    .foregroundStyle(.secondary)
-            }
-            ForEach(store.devices) { device in
-                Button {
-                    store.markActive(device)
-                    player.connect(to: device)
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(device.name).foregroundStyle(.primary)
-                            Text(player.device?.id == device.id && player.isConnected
-                                 ? "Connected \u{00B7} \(device.address)"
-                                 : "Tap to connect \u{00B7} \(device.address)")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if player.device?.id == device.id, player.isConnected {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                        }
-                    }
-                }
-                .contextMenu {
-                    Button {
-                        editing = AddDeviceView.Draft(device: device, token: store.token(for: device))
-                    } label: {
-                        Label("Edit", systemImage: "pencil")
-                    }
-                    Button(role: .destructive) {
-                        if player.device?.id == device.id { player.disconnect() }
-                        store.remove(device)
-                    } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
-                }
-                .swipeActions {
-                    Button(role: .destructive) {
-                        if player.device?.id == device.id { player.disconnect() }
-                        store.remove(device)
-                    } label: {
-                        Label("Delete", systemImage: "trash")
-                    }
-                    Button {
-                        editing = AddDeviceView.Draft(device: device, token: store.token(for: device))
-                    } label: {
-                        Label("Edit", systemImage: "pencil")
-                    }
-                    .tint(.blue)
-                }
-            }
-        } header: {
-            Text("My Computers")
-        } footer: {
-            if !store.devices.isEmpty {
-                Text("Swipe left, or touch and hold, to edit or delete.")
-            }
-        }
-    }
-
-    private var addSection: some View {
-        Section {
-            Button {
-                showScanner = true
-            } label: {
-                Label("Scan QR Code", systemImage: "qrcode.viewfinder")
-            }
-            Button {
-                editing = AddDeviceView.Draft()
-            } label: {
-                Label("Enter Address Manually", systemImage: "keyboard")
-            }
-        } header: {
-            Text("Add a Computer")
-        } footer: {
-            Text("Use these if Cider doesn't show up above, for example on another network.")
-        }
-    }
-
-    private var nearbySection: some View {
-        Section {
-            ForEach(store.newlyDiscovered) { found in
-                Button {
-                    if found.needsToken {
-                        // Cider shows an Allow prompt on the computer.
-                        pairing = found
-                    } else {
-                        let endpoint = CiderEndpoint(name: "Cider on \(found.host)", host: found.host, port: found.port)
-                        store.save(endpoint, token: nil)
-                        player.connect(to: endpoint)
-                    }
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Cider on \(found.host)").foregroundStyle(.primary)
-                            Text(found.needsToken ? "Tap to ask Cider for access" : "Tap to connect")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: found.needsToken ? "lock.open" : "plus.circle")
-                    }
-                }
-            }
-            if store.isScanning {
-                HStack(spacing: 12) {
-                    ProgressView(value: store.scanProgress)
-                    Text("Scanning…").font(.footnote).foregroundStyle(.secondary)
-                }
-            } else {
-                if let note = store.scanNote {
-                    Text(note).font(.footnote).foregroundStyle(.secondary)
-                }
-                Button {
-                    Task { await store.scan() }
-                } label: {
-                    Label("Scan Again", systemImage: "arrow.clockwise")
-                }
-            }
-        } header: {
-            Text("On Your Network")
-        } footer: {
-            if !store.isScanning, store.newlyDiscovered.isEmpty {
-                Text("Cider needs to be open on your computer, with its API on, and this phone on the same Wi-Fi.")
-            }
-        }
-    }
-
-    // MARK: - Status
-
-    private var statusSymbol: String {
-        switch player.link {
-        case .live: return "antenna.radiowaves.left.and.right"
-        case .polling: return "wifi"
-        case .connecting: return "arrow.triangle.2.circlepath"
-        case .failed: return "exclamationmark.triangle.fill"
-        case .idle: return "desktopcomputer"
-        }
+    private var isFailed: Bool {
+        if case .failed = player.link { return true }
+        return false
     }
 
     private var statusColor: Color {
@@ -252,10 +211,67 @@ struct DevicesView: View {
         switch player.link {
         case .live: return "Connected, live updates on"
         case .polling: return "Connected"
-        case .connecting: return "Connecting…"
+        case .connecting: return "Connecting\u{2026}"
         case .failed(let message): return message
-        case .idle: return "Pick a computer below, or add one."
+        case .idle: return "Not connected"
         }
+    }
+}
+
+/// Computers Plasma can see on the network right now. Pick one to connect
+/// (or to ask Cider for access).
+private struct NearbySheet: View {
+    @Environment(DeviceStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let onPick: (DiscoveredCider) -> Void
+
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(store.newlyDiscovered) { found in
+                    Button { onPick(found) } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Cider on \(found.host)").foregroundStyle(.primary)
+                                Text(found.needsToken ? "Tap to ask Cider for access" : "Tap to connect")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: found.needsToken ? "lock.open" : "plus.circle")
+                        }
+                    }
+                }
+                if store.isScanning {
+                    HStack(spacing: 12) {
+                        ProgressView(value: store.scanProgress)
+                        Text("Looking\u{2026}").font(.footnote).foregroundStyle(.secondary)
+                    }
+                } else if store.newlyDiscovered.isEmpty {
+                    Text("Nothing found. Cider needs to be open on your computer with its API on, and this phone on the same Wi-Fi.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("On Your Network")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        Task { await store.scan() }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .disabled(store.isScanning)
+                    .accessibilityLabel("Scan Again")
+                }
+            }
+            .task { await store.scan() }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 
