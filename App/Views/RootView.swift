@@ -11,10 +11,9 @@ struct RootView: View {
 
     var body: some View {
         // Apple's own tab bar and bottom accessory, so the glass and the
-        // collapse on scroll are the system's. Search always has the search
-        // role, so the system draws it as its own circle and moves it itself
-        // when the bar collapses. Changing the role while the app runs made
-        // the tab rebuild in the middle of the bar's animation.
+        // collapse on scroll are the system's. Search is an ordinary tab in
+        // the bar, like the others, and never takes the separate search
+        // role (which draws it as its own circle).
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house.fill", value: RootTab.home) {
                 HomeView()
@@ -28,7 +27,7 @@ struct RootView: View {
             Tab("Library", systemImage: "music.note.square.stack.fill", value: RootTab.library) {
                 LibraryView()
             }
-            Tab("Search", systemImage: "magnifyingglass", value: RootTab.search, role: .search) {
+            Tab("Search", systemImage: "magnifyingglass", value: RootTab.search) {
                 SearchView()
             }
         }
