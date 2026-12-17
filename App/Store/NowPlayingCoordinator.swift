@@ -225,6 +225,16 @@ final class NowPlayingCoordinator {
         commandTokens.append((center.changePlaybackPositionCommand, seek))
     }
 
+    private enum Action { case playPause, next, previous }
+
+    private func perform(_ action: Action) {
+        switch action {
+        case .playPause: player?.togglePlay()
+        case .next: player?.next()
+        case .previous: player?.previous()
+        }
+    }
+
     private func removeCommands() {
         for (command, token) in commandTokens { command.removeTarget(token) }
         commandTokens.removeAll()
