@@ -5,18 +5,16 @@ struct RootView: View {
     @State private var showNowPlaying = false
     @Namespace private var playerSpace
     @State private var selection: RootTab = .home
-    /// True while the tab bar has shrunk around the mini player.
-    @State private var collapsed = false
     @Bindable private var settings = AppSettings.shared
 
     enum RootTab: Hashable { case home, new, radio, library, search }
 
     var body: some View {
         // Apple's own tab bar and bottom accessory, so the glass and the
-        // collapse on scroll are the system's. Search is a normal tab inside
-        // the bar while it is full size. When the bar collapses it takes the
-        // search role, which the system draws as its own circle beside the
-        // mini player (like the Library circle on the left).
+        // collapse on scroll are the system's. Search always has the search
+        // role, so the system draws it as its own circle and moves it itself
+        // when the bar collapses. Changing the role while the app runs made
+        // the tab rebuild in the middle of the bar's animation.
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house.fill", value: RootTab.home) {
                 HomeView()
@@ -30,14 +28,13 @@ struct RootView: View {
             Tab("Library", systemImage: "music.note.square.stack.fill", value: RootTab.library) {
                 LibraryView()
             }
-            Tab("Search", systemImage: "magnifyingglass", value: RootTab.search,
-                role: collapsed ? .search : nil) {
+            Tab("Search", systemImage: "magnifyingglass", value: RootTab.search, role: .search) {
                 SearchView()
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tabViewBottomAccessory {
-            MiniPlayer(space: playerSpace, collapsed: $collapsed) { showNowPlaying = true }
+            MiniPlayer(space: playerSpace) { showNowPlaying = true }
         }
         // On its own anchor so it can't clash with the player's cover.
         .background {
@@ -62,9 +59,6 @@ struct MiniPlayer: View {
     /// it sits above the bar.
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     let space: Namespace.ID
-    /// Reported upward so the Search tab can change role with the bar.
-    @Binding var collapsed: Bool
-    @State private var pending: Task<Void, Never>?
     var onTap: () -> Void
 
     var body: some View {
@@ -112,18 +106,6 @@ struct MiniPlayer: View {
         .padding(.horizontal, 14)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
-        .onChange(of: placement == .inline, initial: true) { _, inline in
-            // The role changes just after the system finishes moving the bar
-            // and without its own animation, so the two never fight.
-            pending?.cancel()
-            pending = Task {
-                if inline { try? await Task.sleep(for: .milliseconds(300)) }
-                guard !Task.isCancelled else { return }
-                var transaction = Transaction()
-                transaction.disablesAnimations = true
-                withTransaction(transaction) { collapsed = inline }
-            }
-        }
     }
 }
 
