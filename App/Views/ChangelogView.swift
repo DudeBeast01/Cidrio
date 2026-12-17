@@ -39,6 +39,7 @@ enum Changelog {
                 "A Home Screen widget in small and medium sizes",
                 "Settings: haptics, Lock Screen options and image cache",
                 "Themes: Christmas (limited time), Beach and 2099, with their own colours, scenery and moving details",
+                "App icons: Christmas, Beach, 2099, Graphite and Sunset, chosen in Settings",
                 "A welcome tour the first time the app opens, which you can replay from Settings",
                 "This changelog",
             ],

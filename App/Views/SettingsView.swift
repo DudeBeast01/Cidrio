@@ -25,6 +25,11 @@ struct SettingsView: View {
                     } label: {
                         Label("Themes", systemImage: "paintpalette")
                     }
+                    NavigationLink {
+                        AppIconsView()
+                    } label: {
+                        Label("App Icon", systemImage: "app.badge")
+                    }
                 }
 
                 Section("Playback") {
