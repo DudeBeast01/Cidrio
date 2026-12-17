@@ -17,7 +17,12 @@ struct PlasmaApp: App {
                 .preferredColorScheme(AppSettings.shared.activeTheme.scheme)
                 .task {
                     NowPlayingCoordinator.shared.attach(player)
-                    if AppSettings.shared.autoReconnect { player.autoConnect(using: devices) }
+                    // CI: `-demoAutoStart YES` goes straight into the simulated Cider.
+                    if UserDefaults.standard.bool(forKey: "demoAutoStart") {
+                        player.connect(to: DemoCider.endpoint)
+                    } else if AppSettings.shared.autoReconnect {
+                        player.autoConnect(using: devices)
+                    }
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {

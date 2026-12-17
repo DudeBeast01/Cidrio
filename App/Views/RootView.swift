@@ -2,12 +2,23 @@ import SwiftUI
 import PlasmaKit
 
 struct RootView: View {
-    @State private var showNowPlaying = false
+    // `-demoOpenPlayer YES` and `-demoTab <tab>` (CI screenshots) set where the app starts.
+    @State private var showNowPlaying = UserDefaults.standard.bool(forKey: "demoOpenPlayer")
     @Namespace private var playerSpace
-    @State private var selection: RootTab = .home
+    @State private var selection: RootTab = RootView.startTab()
     @Bindable private var settings = AppSettings.shared
 
     enum RootTab: Hashable { case home, new, radio, library, search }
+
+    private static func startTab() -> RootTab {
+        switch UserDefaults.standard.string(forKey: "demoTab") {
+        case "new": .new
+        case "radio": .radio
+        case "library": .library
+        case "search": .search
+        default: .home
+        }
+    }
 
     var body: some View {
         // Apple's own tab bar and bottom accessory, so the glass and the

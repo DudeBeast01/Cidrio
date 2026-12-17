@@ -79,3 +79,25 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.dudebeast01.plasma.widgets
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
+  PlasmaUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Plasma
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dudebeast01.plasma.uitests
+        GENERATE_INFOPLIST_FILE: YES
+# Used only by .github/workflows/simulator.yml. The Build workflow still uses
+# the plain Plasma scheme, which doesn't touch the UI tests.
+schemes:
+  PlasmaSim:
+    build:
+      targets:
+        Plasma: all
+        PlasmaUITests: [test]
+    test:
+      targets:
+        - PlasmaUITests
