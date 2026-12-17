@@ -127,6 +127,17 @@ public final class CiderClient: @unchecked Sendable {
     // MARK: - Transport controls
 
     public func playPause() async throws { try await command("playpause") }
+    public func play() async throws { try await command("play") }
+
+    /// Whether Cider is playing right now, or nil if it didn't say.
+    public func isPlaying() async throws -> Bool? {
+        let (data, _) = try await send("GET", "\(Self.playback)/is-playing")
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        for key in ["is_playing", "isPlaying", "playing"] {
+            if let value = object[key] as? Bool { return value }
+        }
+        return nil
+    }
     public func next() async throws { try await command("next") }
     public func previous() async throws { try await command("previous") }
 

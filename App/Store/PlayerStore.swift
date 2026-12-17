@@ -168,14 +168,20 @@ final class PlayerStore {
         case .nowPlayingChanged(let info):
             if let info { adopt(info) }
         case .stateChanged(let state, let info):
-            setPlaying(state == "playing")
+            // Loading, seeking, waiting and stalled are in-between states: they
+            // must not freeze the clock, or the bar sticks at 0:00 while a song starts.
+            switch state {
+            case "playing": setPlaying(true)
+            case "paused", "stopped", "ended", "completed": setPlaying(false)
+            default: break
+            }
             if let info { adopt(info) }
         case .timeChanged(let current, let total, let playing):
             if let total, total > 0 { duration = total }
             let drift = abs(current - position(at: Date()))
             let flipped = playing != nil && playing != isPlaying
             if let playing { isPlaying = playing }
-            reanchor(current)
+            if acceptsTime(current) { reanchor(current) }
             if drift > 1.5 || flipped { onChange?() }
         case .other(let type):
             if type.lowercased().contains("queue") {
@@ -200,9 +206,10 @@ final class PlayerStore {
         }
         nowPlaying = merged
         if let total = merged.duration, total > 0 { duration = total }
-        if let time = merged.currentPlaybackTime { reanchor(time) }
+        if let time = merged.currentPlaybackTime, changed || acceptsTime(time) { reanchor(time) }
         defer { onChange?() }
         if changed {
+            seekHold = nil
             reanchor(merged.currentPlaybackTime ?? 0)
             loadLyrics(for: merged)
             Task {
@@ -217,6 +224,20 @@ final class PlayerStore {
     private func reanchor(_ time: Double) {
         anchorTime = time
         anchorDate = Date()
+    }
+
+    /// A seek the person just made. Until Cider reports a time near it, older
+    /// times it still has in flight are ignored so the bar doesn't snap back.
+    @ObservationIgnored private var seekHold: (target: Double, date: Date)?
+    @ObservationIgnored private var lastLocalToggle = Date.distantPast
+
+    private func acceptsTime(_ time: Double) -> Bool {
+        guard let hold = seekHold else { return true }
+        let age = Date().timeIntervalSince(hold.date)
+        if age > 2.5 { seekHold = nil; return true }
+        let expected = hold.target + (isPlaying ? age : 0)
+        if abs(time - expected) < 3 { seekHold = nil; return true }
+        return false
     }
 
     private func setPlaying(_ playing: Bool) {
@@ -242,8 +263,46 @@ final class PlayerStore {
     }
 
     func refreshNowPlaying() async {
-        guard let client, let info = try? await client.nowPlaying() else { return }
-        adopt(info)
+        guard let client else { return }
+        if let info = try? await client.nowPlaying() { adopt(info) }
+        // Ask Cider whether it is really playing, so the clock and the play
+        // button can't drift away from it (events don't always arrive).
+        if Date().timeIntervalSince(lastLocalToggle) > 2,
+           let playing = try? await client.isPlaying(), playing != isPlaying {
+            setPlaying(playing)
+        }
+    }
+
+    /// After starting something, makes sure Cider actually plays it. If it
+    /// loaded the song but is sitting paused, this presses play.
+    private func ensurePlaying() {
+        Task { [weak self] in
+            for _ in 0..<2 {
+                try? await Task.sleep(nanoseconds: 1_300_000_000)
+                guard let self, let client = self.client else { return }
+                if let playing = try? await client.isPlaying() {
+                    if playing { self.setPlaying(true); return }
+                    try? await client.play()
+                } else {
+                    return
+                }
+            }
+            await self?.refreshNowPlaying()
+        }
+    }
+
+    /// If Cider ignored a seek (it can while a song is still starting), starts
+    /// playback and asks again once.
+    private func verifySeek(_ target: Double) async {
+        try? await Task.sleep(nanoseconds: 1_300_000_000)
+        guard let client, let hold = seekHold, hold.target == target,
+              let info = try? await client.nowPlaying(), let time = info.currentPlaybackTime else { return }
+        let expected = target + (isPlaying ? Date().timeIntervalSince(hold.date) : 0)
+        guard abs(time - expected) > 3 else { return }
+        if (try? await client.isPlaying()) == false { try? await client.play() }
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        try? await client.seek(to: expected)
+        seekHold = (expected, Date())
     }
 
     func refreshQueue() async {
@@ -341,6 +400,7 @@ final class PlayerStore {
 
     func togglePlay() {
         AppSettings.shared.tap()
+        lastLocalToggle = Date()
         setPlaying(!isPlaying)
         run { try await $0.playPause() }
     }
@@ -351,7 +411,9 @@ final class PlayerStore {
     func seek(to seconds: Double) {
         defer { onChange?() }
         reanchor(seconds)
+        seekHold = (seconds, Date())
         run { try await $0.seek(to: seconds) }
+        Task { await verifySeek(seconds) }
     }
 
     func commitVolume() {
@@ -401,6 +463,7 @@ final class PlayerStore {
                 try await client.playItem(type: type, id: resource.id)
             }
         }
+        ensurePlaying()
     }
 
     func playShuffled(_ resource: AMResource) {
@@ -429,6 +492,7 @@ final class PlayerStore {
             }
         }
         if shuffled, !shuffleOn { toggleShuffle() }
+        ensurePlaying()
         Task {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             await refreshQueue()
