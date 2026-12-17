@@ -117,23 +117,27 @@ struct DevicesView: View {
             player.connect(to: device)
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: "desktopcomputer")
-                    .font(.title2)
-                    .foregroundStyle(isActive ? statusColor : .secondary)
-                    .frame(width: 32)
-                VStack(alignment: .leading, spacing: 2) {
+                OSIcon(os: device.system)
+                    .frame(width: 34, height: 34)
+                    .foregroundStyle(isActive ? Color.primary : Color.secondary)
+                VStack(alignment: .leading, spacing: 3) {
                     Text(device.name).foregroundStyle(.primary)
-                    Text(isActive ? statusText : device.address)
-                        .font(.footnote)
-                        .foregroundStyle(isActive && isFailed ? Color.orange : Color.secondary)
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(dotColor(isActive))
+                            .frame(width: 9, height: 9)
+                        Text(dotLabel(isActive))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
-                if isActive {
-                    if isConnecting {
-                        ProgressView()
-                    } else if player.isConnected {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                    }
+                if isActive && isConnecting {
+                    ProgressView()
+                } else {
+                    Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
+                        .font(.title2)
+                        .foregroundStyle(isActive ? Color.accentColor : Color.secondary.opacity(0.5))
                 }
             }
             .contentShape(Rectangle())
@@ -189,6 +193,19 @@ struct DevicesView: View {
 
     // MARK: - Status
 
+    /// Green = on and reachable, orange = tried and failed, grey = off / not connected.
+    private func dotColor(_ isActive: Bool) -> Color {
+        guard isActive else { return .gray }
+        if player.isConnected { return .green }
+        return isFailed ? .orange : .gray
+    }
+
+    private func dotLabel(_ isActive: Bool) -> String {
+        guard isActive else { return "Off" }
+        if player.isConnected { return "On" }
+        return isConnecting ? "Connecting\u{2026}" : "Off"
+    }
+
     private var isConnecting: Bool {
         if case .connecting = player.link { return true }
         return false
@@ -197,24 +214,6 @@ struct DevicesView: View {
     private var isFailed: Bool {
         if case .failed = player.link { return true }
         return false
-    }
-
-    private var statusColor: Color {
-        switch player.link {
-        case .live, .polling: return .green
-        case .failed: return .orange
-        default: return .secondary
-        }
-    }
-
-    private var statusText: String {
-        switch player.link {
-        case .live: return "Connected, live updates on"
-        case .polling: return "Connected"
-        case .connecting: return "Connecting\u{2026}"
-        case .failed(let message): return message
-        case .idle: return "Not connected"
-        }
     }
 }
 
@@ -286,6 +285,7 @@ struct AddDeviceView: View {
         var port = String(CiderEndpoint.defaultPort)
         var token = ""
         var useTLS = false
+        var os: ComputerOS = .windows
 
         init() {}
 
@@ -301,6 +301,7 @@ struct AddDeviceView: View {
             port = String(device.port)
             self.token = token ?? ""
             useTLS = device.useTLS
+            os = device.system
         }
 
         init(payload: PairingPayload) {
@@ -343,6 +344,9 @@ struct AddDeviceView: View {
                 }
 
                 Section("Computer") {
+                    Picker("System", selection: $draft.os) {
+                        ForEach(ComputerOS.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
                     TextField("Name (optional)", text: $draft.name)
                     TextField("Address, e.g. 192.168.1.20", text: $draft.host)
                         .textInputAutocapitalization(.never)
@@ -401,7 +405,8 @@ struct AddDeviceView: View {
             name: name.isEmpty ? "Cider on \(host)" : name,
             host: host,
             port: port,
-            useTLS: draft.useTLS
+            useTLS: draft.useTLS,
+            os: draft.os
         )
     }
 
@@ -530,5 +535,37 @@ extension View {
                 SettingsButton()
             }
         }
+    }
+}
+
+
+/// The computer's operating system as an icon.
+struct OSIcon: View {
+    let os: ComputerOS
+
+    var body: some View {
+        switch os {
+        case .windows: WindowsLogo()
+        case .mac: Image(systemName: "apple.logo").font(.system(size: 26))
+        case .linux: Image(systemName: "terminal.fill").font(.system(size: 24))
+        }
+    }
+}
+
+/// Four panes, like the Windows mark.
+private struct WindowsLogo: View {
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            let g: CGFloat = 2
+            let pw = (w - g) / 2, ph = (h - g) / 2
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 1.5).frame(width: pw, height: ph)
+                RoundedRectangle(cornerRadius: 1.5).frame(width: pw, height: ph).offset(x: pw + g)
+                RoundedRectangle(cornerRadius: 1.5).frame(width: pw, height: ph).offset(y: ph + g)
+                RoundedRectangle(cornerRadius: 1.5).frame(width: pw, height: ph).offset(x: pw + g, y: ph + g)
+            }
+        }
+        .padding(4)
     }
 }

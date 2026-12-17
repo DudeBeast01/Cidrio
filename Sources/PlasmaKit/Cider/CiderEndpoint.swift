@@ -1,6 +1,19 @@
 import Foundation
 
 /// Where a Cider instance can be reached.
+/// The operating system the computer runs Cider on (shown as its icon).
+public enum ComputerOS: String, Codable, CaseIterable, Sendable {
+    case windows, mac, linux
+
+    public var title: String {
+        switch self {
+        case .windows: return "Windows"
+        case .mac: return "macOS"
+        case .linux: return "Linux"
+        }
+    }
+}
+
 public struct CiderEndpoint: Codable, Hashable, Identifiable, Sendable {
     public static let defaultPort = 10767
 
@@ -9,19 +22,26 @@ public struct CiderEndpoint: Codable, Hashable, Identifiable, Sendable {
     public var host: String
     public var port: Int
     public var useTLS: Bool
+    /// Optional so computers saved before this existed still decode.
+    public var os: ComputerOS?
+
+    /// The OS to show, Windows until told otherwise.
+    public var system: ComputerOS { os ?? .windows }
 
     public init(
         id: UUID = UUID(),
         name: String,
         host: String,
         port: Int = CiderEndpoint.defaultPort,
-        useTLS: Bool = false
+        useTLS: Bool = false,
+        os: ComputerOS? = nil
     ) {
         self.id = id
         self.name = name
         self.host = host
         self.port = port
         self.useTLS = useTLS
+        self.os = os
     }
 
     /// `host:port` for display.
