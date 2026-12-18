@@ -220,6 +220,12 @@ public actor AppleMusicService {
 
     /// The tracks inside an album or playlist, or the albums of an artist.
     public func children(of resource: AMResource) async throws -> [AMResource] {
+        let found = try await rawChildren(of: resource)
+        // Never list an item inside itself.
+        return found.filter { $0.id != resource.id }
+    }
+
+    private func rawChildren(of resource: AMResource) async throws -> [AMResource] {
         guard let base = await href(for: resource) else { return [] }
         let suffix = resource.kind == .artist ? "albums" : "tracks"
         do {
@@ -241,7 +247,9 @@ public actor AppleMusicService {
 
     /// The API path of a resource, built from its type and id if it has no `href`.
     public func href(for resource: AMResource) async -> String? {
-        if let href = resource.href, !href.isEmpty { return href }
+        // A pin's own link points at the pin, not at what it pins, so library
+        // items are always addressed by their type and id.
+        if let href = resource.href, !href.isEmpty, !href.contains("/pins") { return href }
         guard let type = resource.type else { return nil }
         if type.hasPrefix("library-") {
             return "/v1/me/library/\(type.dropFirst("library-".count))/\(resource.id)"
