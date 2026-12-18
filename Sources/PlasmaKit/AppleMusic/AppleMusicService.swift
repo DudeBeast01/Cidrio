@@ -125,6 +125,34 @@ public actor AppleMusicService {
         return nil
     }
 
+    // MARK: - Pins
+
+    /// The items pinned to the top of the account's Apple Music Library, in
+    /// Apple's order. This is the request Apple's own web player makes (it is
+    /// not part of the documented API), so an answer that can't be read gives
+    /// an empty list rather than an error.
+    public func pins(cacheOnly: Bool = false) async -> [AMResource] {
+        let path = "/v1/me/library/pins?meta=libraryPin&limit=25"
+            + "&include[library-songs]=albums,playlists,artists"
+            + "&include[library-music-videos]=albums,playlists,artists"
+            + "&include[library-artists]=catalog&fields[artists]=artwork,name"
+        guard let page = try? await client.amapi(path, policy: cacheOnly ? .cacheOnly : .network) else {
+            return []
+        }
+        return page.data.map { pin in
+            var pin = pin
+            // A library artist (or playlist) often carries no picture of its
+            // own; the catalog copy has the real one.
+            if pin.attributes?.artwork?.url == nil,
+               let artwork = pin.catalog?.first?.attributes?.artwork {
+                var attributes = pin.attributes ?? MediaAttributes()
+                attributes.artwork = artwork
+                pin.attributes = attributes
+            }
+            return pin
+        }
+    }
+
     // MARK: - New & Radio
 
     /// The New tab: new releases when the catalog offers them, then charts.
@@ -262,6 +290,7 @@ public actor AppleMusicService {
 
     private func warmLibrary() async {
         await withTaskGroup(of: Void.self) { group in
+            group.addTask { _ = await self.pins() }
             group.addTask { _ = try? await self.page(path: Self.recentlyAddedPath, fresh: true) }
             for section in LibrarySection.allCases {
                 group.addTask { _ = try? await self.page(path: section.path, fresh: true) }

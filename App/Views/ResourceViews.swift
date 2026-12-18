@@ -53,11 +53,18 @@ struct ResourceMenu: View {
             || resource.kind == .playlist || resource.kind == .artist {
             let isPinned = pinned.isPinned(resource)
             let noun = resource.pinNoun
-            Button { pinned.toggle(resource) } label: {
-                Label(isPinned ? "Unpin \(noun)" : "Pin \(noun)",
-                      systemImage: isPinned ? "pin.slash" : "pin")
+            if pinned.isApplePin(resource) {
+                Button {} label: {
+                    Label("Pinned in Apple Music", systemImage: "pin.fill")
+                }
+                .disabled(true)
+            } else {
+                Button { pinned.toggle(resource) } label: {
+                    Label(isPinned ? "Unpin \(noun)" : "Pin \(noun)",
+                          systemImage: isPinned ? "pin.slash" : "pin")
+                }
             }
-            if isPinned {
+            if isPinned, !pinned.isApplePin(resource) {
                 Button { pinned.moveToFront(resource) } label: {
                     Label("Move Pin to Front", systemImage: "arrow.up.left")
                 }

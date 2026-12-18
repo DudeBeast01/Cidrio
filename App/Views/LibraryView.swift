@@ -71,6 +71,7 @@ struct LibraryView: View {
         guard player.isConnected, let music = player.music else { return }
         if !force, loadedKey == player.browseKey { return }
         loadedKey = player.browseKey
+        Task { await pinned.loadApplePins(from: music) }
         recent.reset(path: AppleMusicService.recentlyAddedPath, music: music, fresh: force)
     }
 }

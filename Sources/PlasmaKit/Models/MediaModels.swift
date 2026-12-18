@@ -171,6 +171,8 @@ public struct AMResource: Decodable, Hashable, Identifiable, Sendable {
     public var contents: [AMResource]?
     /// `relationships.tracks.data`, when the API includes it inline.
     public var tracks: [AMResource]?
+    /// `relationships.catalog.data`: the catalog version of a library item.
+    public var catalog: [AMResource]?
 
     public init(
         id: String,
@@ -178,7 +180,8 @@ public struct AMResource: Decodable, Hashable, Identifiable, Sendable {
         href: String? = nil,
         attributes: MediaAttributes? = nil,
         contents: [AMResource]? = nil,
-        tracks: [AMResource]? = nil
+        tracks: [AMResource]? = nil,
+        catalog: [AMResource]? = nil
     ) {
         self.id = id
         self.type = type
@@ -186,6 +189,7 @@ public struct AMResource: Decodable, Hashable, Identifiable, Sendable {
         self.attributes = attributes
         self.contents = contents
         self.tracks = tracks
+        self.catalog = catalog
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -193,7 +197,7 @@ public struct AMResource: Decodable, Hashable, Identifiable, Sendable {
     }
 
     private enum RelationshipKeys: String, CodingKey {
-        case contents, tracks
+        case contents, tracks, catalog
     }
 
     private struct RelationshipData: Decodable {
@@ -209,6 +213,7 @@ public struct AMResource: Decodable, Hashable, Identifiable, Sendable {
         if let rel = try? c.nestedContainer(keyedBy: RelationshipKeys.self, forKey: .relationships) {
             contents = rel.lenient(RelationshipData.self, .contents)?.data?.compactMap { $0.value }
             tracks = rel.lenient(RelationshipData.self, .tracks)?.data?.compactMap { $0.value }
+            catalog = rel.lenient(RelationshipData.self, .catalog)?.data?.compactMap { $0.value }
         }
     }
 

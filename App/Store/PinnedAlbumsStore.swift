@@ -49,37 +49,75 @@ struct PinnedAlbum: Codable, Identifiable, Hashable {
 final class PinnedAlbumsStore {
     private static let key = "plasma.pinnedAlbums"
 
-    private(set) var albums: [PinnedAlbum]
+    /// Pinned in Plasma, on this phone.
+    private(set) var local: [PinnedAlbum]
+    /// Pinned in Apple Music itself, in Apple's order (read-only here).
+    private(set) var remote: [PinnedAlbum] = []
+    @ObservationIgnored private var remoteIDs = Set<String>()
+
+    /// What the Library shows: Apple Music's pins first, then Plasma's own.
+    var albums: [PinnedAlbum] {
+        remote + local.filter { !remoteIDs.contains($0.id) }
+    }
 
     init() {
         let data = UserDefaults.standard.data(forKey: Self.key)
-        albums = data.flatMap { try? JSONDecoder().decode([PinnedAlbum].self, from: $0) } ?? []
+        local = data.flatMap { try? JSONDecoder().decode([PinnedAlbum].self, from: $0) } ?? []
     }
 
     func isPinned(_ resource: AMResource) -> Bool {
-        albums.contains { $0.id == resource.id }
+        isApplePin(resource) || local.contains { $0.id == resource.id }
+    }
+
+    /// Pinned in Apple Music, so it can only be unpinned there.
+    func isApplePin(_ resource: AMResource) -> Bool {
+        if remoteIDs.contains(resource.id) { return true }
+        if let catalogID = resource.attributes?.playParams?.catalogId, remoteIDs.contains(catalogID) {
+            return true
+        }
+        return false
+    }
+
+    /// Loads the account's own pins: the saved copy at once, then the latest.
+    func loadApplePins(from music: AppleMusicService) async {
+        if remote.isEmpty { apply(await music.pins(cacheOnly: true)) }
+        let latest = await music.pins()
+        if !Task.isCancelled, !latest.isEmpty || !remote.isEmpty { apply(latest) }
+    }
+
+    private func apply(_ pins: [AMResource]) {
+        guard !pins.isEmpty || !remote.isEmpty else { return }
+        remote = pins.map { PinnedAlbum($0) }
+        var ids = Set<String>()
+        for pin in pins {
+            ids.insert(pin.id)
+            if let catalogID = pin.attributes?.playParams?.catalogId { ids.insert(catalogID) }
+            for item in pin.catalog ?? [] { ids.insert(item.id) }
+        }
+        remoteIDs = ids
     }
 
     /// Puts a pin first in the list.
     func moveToFront(_ resource: AMResource) {
-        guard let index = albums.firstIndex(where: { $0.id == resource.id }), index > 0 else { return }
-        albums.insert(albums.remove(at: index), at: 0)
+        guard let index = local.firstIndex(where: { $0.id == resource.id }), index > 0 else { return }
+        local.insert(local.remove(at: index), at: 0)
         save()
     }
 
     /// Pins the item (newest first) or unpins it.
     func toggle(_ resource: AMResource) {
         AppSettings.shared.tap()
-        if isPinned(resource) {
-            albums.removeAll { $0.id == resource.id }
+        guard !isApplePin(resource) else { return }
+        if local.contains(where: { $0.id == resource.id }) {
+            local.removeAll { $0.id == resource.id }
         } else {
-            albums.insert(PinnedAlbum(resource), at: 0)
+            local.insert(PinnedAlbum(resource), at: 0)
         }
         save()
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(albums) else { return }
+        guard let data = try? JSONEncoder().encode(local) else { return }
         UserDefaults.standard.set(data, forKey: Self.key)
     }
 }

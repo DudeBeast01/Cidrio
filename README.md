@@ -11,41 +11,36 @@ A native iPhone remote for [Cider](https://cider.sh). It finds Cider on your Wi-
 
 ## What it does
 
-- **Find Cider automatically.** Scans your Wi-Fi subnet for Cider's API; tap a computer under Nearby and Cider shows an Allow prompt on that computer, then Plasma connects (or add one by address, pasted link or QR code). Several computers can be saved; tokens are kept in the Keychain. The computer button at the top left of each main screen opens the list.
-- **Home.** Large "Top Picks" cards, then Recently Played and your recommendations, with See All pages.
-- **New and Radio.** New releases and charts, and radio stations, from the Apple Music catalog through Cider.
-- **Library.** Pinned albums (pin from the long-press menu), Playlists, Artists, Albums and Songs, then **Recently Added** as a two-column grid that keeps loading as you scroll, without a limit. Each category loads as you scroll and has search and sorting; searching or sorting loads the whole category first.
-- **Albums, playlists and artists.** Apple Music's page layout: centred artwork, artist in the accent colour, Play and Shuffle, numbered tracks with a waveform on the playing song, and the song count and length at the foot.
-- **Search** the Apple Music catalog through Cider's own sign-in, as a tab in the bottom bar.
-- **Now Playing.** Artwork that shrinks when paused, ambient colour from the album's own palette, it opens out of the mini player's artwork, long titles scroll instead of ending in "…", a slim scrubber with a Lossless or Dolby Atmos badge, volume, favourite and a More menu, and lyrics and queue buttons along the bottom.
-- **Lyrics like Apple Music.** Large bold lines, the current line lit word by word (syllable by syllable when the song is timed that way, with only long held notes lifting and glowing), the rest blurred by distance, background vocals smaller and dimmer, duets on opposite sides, three breathing dots through instrumental breaks, auto-scroll that steps aside while you scroll and returns a few seconds after you let go, and tap a line to jump there. Songs with line timing light up a line at a time, and songs without timing show plain text.
-- **Queue.** "Playing Next" with drag handles to reorder, touch and hold to remove, and shuffle and repeat in the header.
-- **Shortcuts.** Play/Pause, Next and Previous actions for Siri and the Shortcuts app.
+- **Connect.** Plasma finds Cider on your Wi-Fi: tap your computer under *Find on Network* and press Allow on the computer. You can also scan a QR code or type an address. **My Computers** lists the computers you've saved, each with its system icon and an on or off light; tap one to connect, swipe to edit or delete. Access tokens are kept in the Keychain.
+- **Home, New and Radio.** Top Picks, Recently Played and your recommendations, new releases and charts, and radio stations, all from Apple Music through Cider.
+- **Library.** Your **Apple Music pins** at the top (read from your account, in Apple's order), plus anything you pin in Plasma; then Playlists, Artists, Albums and Songs (with Play and Shuffle), and **Recently Added** that keeps loading as you scroll.
+- **Search** the Apple Music catalog, as a tab in the bottom bar.
+- **Now Playing.** A full-screen player that opens out of the mini player (swipe the mini player sideways to skip), a backdrop that takes the colours of the artwork, a slim scrubber with a Lossless or Dolby Atmos badge, volume, favourite, queue, a sleep timer, Share Song and Pin Song.
+- **Lyrics like Apple Music.** Word-by-word highlighting, a lift on long held notes, dots through instrumental breaks, tap a line to jump to it, and a text size you can change in Settings.
+- **Fast.** Pages are saved on your phone and open instantly, then refresh behind the scenes. Every tab and the first albums are loaded as soon as you connect.
+- **Lock Screen and Home Screen.** The system's Now Playing card with its own controls and scrubber, and a Home Screen widget in small and medium sizes.
+- **Themes and app icons.** Plasma, Christmas (limited time), Beach and 2099, with matching app icons plus Graphite and Sunset.
+- **Shortcuts.** Play/Pause, Next and Previous for Siri and the Shortcuts app.
 
-Not done yet: Live Activities, Control Center and lock-screen controls (these need a widget extension; see Roadmap).
+Plasma needs a computer running [Cider](https://cider.sh) on the same network, with Cider's remote API turned on.
 
-## Status: read this first
+## Status
 
-The Swift code was written without access to a Swift compiler or a real Cider instance, so **it has not been built or run.** What has been checked:
+Plasma is built by GitHub Actions and installed on the author's iPhone, and it is a young project: expect rough edges. The Socket.IO and paging logic is checked against a mock server (`Tools/mock-cider`, `npm test`) and the parsers have unit tests (`swift test`), but the look and feel are best judged on a device. [`Docs/PROTOCOL.md`](Docs/PROTOCOL.md) lists which parts of Cider's API are verified and which are assumptions.
 
-- The Socket.IO framing the app relies on, and Recently Added paging (`next` links that drop the limit, 60 albums over three pages), against the real `socket.io` library and a mock server (`Tools/mock-cider`, `npm test`).
-- The lyrics parsing logic, using a line-by-line port of it to Python, against the same cases as the Swift tests and against sample TTML shaped like Apple's.
-- Unit tests for the parsers, models, lyrics, paging and discovery logic exist (`swift test`) but have not run yet.
-
-Expect a first round of compile fixes when CI builds it. After that, the first test against real Cider will likely turn up protocol details that differ from the public docs. [`Docs/PROTOCOL.md`](Docs/PROTOCOL.md) lists which parts are verified and which are assumptions. The look (spacing, blur, motion) is also untested on a device.
+Apple Music's Library pins aren't part of Apple's documented API. Plasma reads them with the same request Apple's web player makes, so they could stop appearing if Apple changes it. Pinning and unpinning an Apple Music pin has to be done in Apple Music; pins made in Plasma stay on your phone.
 
 The interface follows Apple Music's layout and behaviour with standard iOS components. It cannot be pixel-identical, and it does not use Apple's icon, logo or other assets.
 
-## Building ($0)
+## Install
 
-Everything here is free: Swift, Xcode on GitHub's runners, XcodeGen, and sideloading.
+Plasma is free and open source, and builds on GitHub's runners at no cost.
 
-1. **Let GitHub build it.** Push to `main` or run the **Build** workflow manually. It runs the tests and uploads `Plasma-unsigned.ipa`.
-   *Heads-up:* GitHub bills macOS minutes at 10x on **private** repos, so the free 2,000 minutes is roughly 200 macOS minutes a month (a handful of builds). On a **public** repo these runners are free.
-2. **Install the .ipa** with a free tool that signs with your own Apple ID, such as [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or [Sideloadly](https://sideloadly.io). Free Apple IDs expire apps after 7 days; they need re-signing.
-3. **Or build locally** on a Mac with Xcode 26: `brew install xcodegen && xcodegen generate && open PlasmaRemote.xcodeproj`.
+1. **Build it.** Open the **Actions** tab, choose **Build**, then **Run workflow**. It runs the tests and uploads `Plasma-unsigned.ipa` (it also runs on pushes to `main`). The workflow uses GitHub's Xcode 27 runner image (`xcode-27`).
+2. **Install the .ipa** with a free tool that signs with your own Apple ID, such as [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or [Sideloadly](https://sideloadly.io). Apps signed with a free Apple ID expire after 7 days and need re-signing.
+3. **Or build locally** on a Mac with Xcode 26 or later: `brew install xcodegen && xcodegen generate && open PlasmaRemote.xcodeproj`.
 
-Requires iOS 26 (Liquid Glass).
+Requires iOS 26 or later (Liquid Glass).
 
 ## Try it without Cider
 
@@ -75,12 +70,12 @@ If Cider only listens on its own computer (loopback), nothing on your phone can 
 
 ## Renaming
 
-Change `name`, the target name, `CFBundleDisplayName` and `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`, the scheme and file names in `.github/workflows/build.yml`, and the display strings in `App/`. The GitHub repository is still called Project-Switchboard and can be renamed in its settings at any time.
+Change `name`, the target name, `CFBundleDisplayName` and `PRODUCT_BUNDLE_IDENTIFIER` in `project.yml`, the scheme and file names in `.github/workflows/build.yml`, and the display strings in `App/`.
 
 ## Roadmap
 
-Live Activity and Control Center controls (widget extension), lock-screen controls, WAN access through a tunnel, an iPad layout, and mDNS discovery if Cider ever advertises itself.
+Control Center controls, WAN access through a tunnel, an iPad layout, and mDNS discovery if Cider ever advertises itself.
 
 ## Legal
 
-Licensed under the [Apache License 2.0](LICENSE). See [`NOTICE`](NOTICE) for attributions and trademark notes. No code from Cider Remote or Squirkle Connect (both CC BY-NC-SA 4.0) is used; Plasma Remote was written from the public API behaviour only.
+Licensed under the [Apache License 2.0](LICENSE). See [`NOTICE`](NOTICE) for attributions and trademark notes. No code from Cider Remote or Squirkle Connect (both CC BY-NC-SA 4.0) is used; Plasma was written from the public API behaviour only.
