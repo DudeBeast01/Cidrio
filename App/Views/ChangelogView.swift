@@ -41,6 +41,10 @@ enum Changelog {
                 "Themes: Christmas (limited time), Beach and 2099, with their own colours, scenery and moving details",
                 "App icons: Christmas, Beach, 2099, Graphite and Sunset, chosen in Settings",
                 "A welcome tour the first time the app opens, which you can replay from Settings",
+                "A sleep timer in the player menu: 5 to 60 minutes, or the end of the song",
+                "Swipe the mini player sideways to skip or go back",
+                "Share Song from the player menu",
+                "Keep Screen On in Player, in Settings",
                 "This changelog",
             ],
             link: URL(string: repo + "/commits/initial-app")

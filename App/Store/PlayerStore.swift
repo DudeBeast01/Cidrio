@@ -33,6 +33,15 @@ final class PlayerStore {
     var volume: Double = 0.5
     var lastError: String?
 
+    // MARK: Sleep timer
+
+    /// When the sleep timer will pause the music, if one is running.
+    private(set) var sleepEnd: Date?
+    /// Pause when the current song finishes.
+    private(set) var sleepAtEndOfSong = false
+    var sleepTimerActive: Bool { sleepEnd != nil || sleepAtEndOfSong }
+    @ObservationIgnored private var sleepTask: Task<Void, Never>?
+
     /// Called when the track, play state or position jumps, so the Lock
     /// Screen and widget can follow.
     @ObservationIgnored var onChange: (() -> Void)?
@@ -197,6 +206,7 @@ final class PlayerStore {
 
     private func adopt(_ info: MediaAttributes) {
         let changed = key(info) != key(nowPlaying)
+        let nowPlayingBeforeAdopt = nowPlaying != nil
         var merged = info
         if !changed, let old = nowPlaying {
             if merged.artwork == nil { merged.artwork = old.artwork }
@@ -209,6 +219,9 @@ final class PlayerStore {
         if let time = merged.currentPlaybackTime, changed || acceptsTime(time) { reanchor(time) }
         defer { onChange?() }
         if changed {
+            if sleepAtEndOfSong, nowPlayingBeforeAdopt {
+                sleepFired()
+            }
             seekHold = nil
             reanchor(merged.currentPlaybackTime ?? 0)
             loadLyrics(for: merged)
@@ -396,6 +409,35 @@ final class PlayerStore {
                 lastError = error.localizedDescription
             }
         }
+    }
+
+    /// Pauses after `minutes`, or when the song ends (`nil`).
+    func startSleepTimer(minutes: Int?) {
+        cancelSleepTimer()
+        AppSettings.shared.tap()
+        guard let minutes else {
+            sleepAtEndOfSong = true
+            return
+        }
+        let end = Date().addingTimeInterval(Double(minutes) * 60)
+        sleepEnd = end
+        sleepTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Double(minutes) * 60))
+            guard !Task.isCancelled else { return }
+            self?.sleepFired()
+        }
+    }
+
+    func cancelSleepTimer() {
+        sleepTask?.cancel()
+        sleepTask = nil
+        sleepEnd = nil
+        sleepAtEndOfSong = false
+    }
+
+    private func sleepFired() {
+        cancelSleepTimer()
+        if isPlaying { togglePlay() }
     }
 
     func togglePlay() {

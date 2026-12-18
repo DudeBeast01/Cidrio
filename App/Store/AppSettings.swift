@@ -20,6 +20,8 @@ final class AppSettings {
     var lyricsSize: LyricsSize {
         didSet { UserDefaults.standard.set(lyricsSize.rawValue, forKey: "settings.lyricsSize") }
     }
+    /// Stops the screen dimming while the full player is open.
+    var keepScreenAwake: Bool { didSet { save(keepScreenAwake, "settings.keepAwake") } }
     var hasOnboarded: Bool { didSet { save(hasOnboarded, "settings.hasOnboarded") } }
 
     /// The theme the person picked.
@@ -37,6 +39,7 @@ final class AppSettings {
         showQualityBadge = d.object(forKey: "settings.qualityBadge") as? Bool ?? true
         lockScreenControls = d.object(forKey: "settings.lockScreen") as? Bool ?? true
         lyricsSize = LyricsSize(rawValue: d.string(forKey: "settings.lyricsSize") ?? "") ?? .standard
+        keepScreenAwake = d.object(forKey: "settings.keepAwake") as? Bool ?? false
         hasOnboarded = d.bool(forKey: "settings.hasOnboarded")
         theme = AppTheme(rawValue: d.string(forKey: "settings.theme") ?? "") ?? .plasma
     }

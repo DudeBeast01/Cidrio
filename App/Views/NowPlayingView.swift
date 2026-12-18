@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import PlasmaKit
 
 struct NowPlayingView: View {
@@ -35,6 +36,8 @@ struct NowPlayingView: View {
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showDevices) { DevicesView() }
+        .onAppear { UIApplication.shared.isIdleTimerDisabled = AppSettings.shared.keepScreenAwake }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
     /// Full screen has no sheet to swipe away, so the grabber is a button
@@ -134,6 +137,22 @@ struct NowPlayingView: View {
                     player.suggestLess()
                 } label: {
                     Label("Suggest Less Like This", systemImage: "hand.thumbsdown")
+                }
+                if let name = player.nowPlaying?.displayName {
+                    ShareLink(item: "\(name) \u{2013} \(player.nowPlaying?.artistName ?? "")") {
+                        Label("Share Song", systemImage: "square.and.arrow.up")
+                    }
+                }
+                Menu {
+                    ForEach([5, 15, 30, 45, 60], id: \.self) { minutes in
+                        Button("\(minutes) minutes") { player.startSleepTimer(minutes: minutes) }
+                    }
+                    Button("End of Song") { player.startSleepTimer(minutes: nil) }
+                    if player.sleepTimerActive {
+                        Button("Turn Off", role: .destructive) { player.cancelSleepTimer() }
+                    }
+                } label: {
+                    Label(player.sleepTimerActive ? "Sleep Timer On" : "Sleep Timer", systemImage: "moon.zzz")
                 }
             } label: {
                 Image(systemName: "ellipsis")

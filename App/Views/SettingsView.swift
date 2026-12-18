@@ -34,6 +34,7 @@ struct SettingsView: View {
 
                 Section("Playback") {
                     Toggle("Haptics", isOn: $settings.hapticsEnabled)
+                    Toggle("Keep Screen On in Player", isOn: $settings.keepScreenAwake)
                     Toggle("Show Lossless Badge", isOn: $settings.showQualityBadge)
                 }
 

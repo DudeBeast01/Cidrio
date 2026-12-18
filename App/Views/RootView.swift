@@ -106,6 +106,15 @@ struct MiniPlayer: View {
         .padding(.horizontal, 14)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
+        // Swipe the mini player sideways to change song.
+        .gesture(
+            DragGesture(minimumDistance: 24)
+                .onEnded { value in
+                    let dx = value.translation.width, dy = value.translation.height
+                    guard abs(dx) > 50, abs(dx) > abs(dy) * 1.5 else { return }
+                    if dx < 0 { player.next() } else { player.previous() }
+                }
+        )
     }
 }
 
