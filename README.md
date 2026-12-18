@@ -16,7 +16,7 @@ A native iPhone remote for [Cider](https://cider.sh). It finds Cider on your Wi-
 
 > Plasma Remote is an independent project. It is not affiliated with or endorsed by Cider, the Cider Collective or Apple. The name Plasma is also used by KDE's desktop; see [`NOTICE`](NOTICE).
 
-> [!NOTICE]
+> [!NOTE]
 > This app is vibe coded with Claude by Anthropic, or in other terms, this app was created by Claude by Anthropic
 
 ## What it does
