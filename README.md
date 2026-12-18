@@ -1,3 +1,7 @@
+
+> [!CAUTION]
+> Always be cautious when sideloading apps onto your phone.
+> By installing this app or its fork/s, you accept the risk you are taking. The developer will not be held accountable for anything that happens inside the app
 <img width="1280" height="320" alt="Plasma Banner Picture" src="https://github.com/user-attachments/assets/e87c5862-a944-4ca8-92ff-eb005dda3290" />
 
 # Plasma Remote
@@ -10,6 +14,9 @@
 A native iPhone remote for [Cider](https://cider.sh). It finds Cider on your Wi-Fi (or pairs by QR code or address) and gives you Apple Music's layout on iOS 26 with Liquid Glass, so moving between the two feels familiar. The app is called **Plasma** on your Home Screen.
 
 > Plasma Remote is an independent project. It is not affiliated with or endorsed by Cider, the Cider Collective or Apple. The name Plasma is also used by KDE's desktop; see [`NOTICE`](NOTICE).
+
+> [!NOTE]
+> This app is vibe coded with Claude by Anthropic, or in other terms, this app was created by Claude by Anthropic
 
 ## What it does
 
