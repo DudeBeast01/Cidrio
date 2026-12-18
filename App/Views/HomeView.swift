@@ -52,7 +52,12 @@ struct HomeView: View {
         guard player.isConnected, let music = player.music else { return }
         let key = player.browseKey
         if !force, key == loadedKey, !shelves.isEmpty { return }
-        isLoading = true
+        // Show the saved copy at once, then replace it with the fresh one.
+        if shelves.isEmpty {
+            let saved = await music.homeShelves(cacheOnly: true)
+            if !Task.isCancelled, !saved.isEmpty { shelves = saved }
+        }
+        isLoading = shelves.isEmpty
         defer { isLoading = false }
         let result = await music.homeShelves()
         guard !Task.isCancelled else { return }

@@ -9,6 +9,7 @@ public enum CiderError: Error, LocalizedError, Equatable, Sendable {
     case unauthorized
     case badStatus(Int)
     case decoding(String)
+    case notCached
 
     public var errorDescription: String? {
         switch self {
@@ -22,8 +23,21 @@ public enum CiderError: Error, LocalizedError, Equatable, Sendable {
             return "Cider answered with HTTP \(code)."
         case .decoding(let detail):
             return detail
+        case .notCached:
+            return "Nothing saved for that yet."
         }
     }
+}
+
+/// How an Apple Music API request may use the saved copies.
+public enum CachePolicy: Sendable {
+    /// Always ask Cider (and save the answer).
+    case network
+    /// Only the saved copy; throws `notCached` when there is none.
+    case cacheOnly
+    /// The saved copy at once if there is one (refreshing it behind the
+    /// scenes when it is getting old), otherwise ask Cider.
+    case cacheFirst
 }
 
 /// What a quick check of an address found.
@@ -43,14 +57,25 @@ public final class CiderClient: @unchecked Sendable {
     public var token: String?
 
     private let session: URLSession
+    private let cache: ResponseCache?
+    private let flightLock = NSLock()
+    private var inFlight: [String: Task<Data, Error>] = [:]
+    /// A saved answer older than this is refreshed in the background.
+    private static let revalidateAfter: TimeInterval = 30
     private static let playback = "/api/v1/playback"
 
     /// The queue endpoints are documented as 1-indexed.
     static let queueIndexBase = 1
 
-    public init(endpoint: CiderEndpoint, token: String?, session: URLSession? = nil) {
+    public init(
+        endpoint: CiderEndpoint,
+        token: String?,
+        session: URLSession? = nil,
+        cache: ResponseCache? = nil
+    ) {
         self.endpoint = endpoint
         self.token = token
+        self.cache = cache
         if let session {
             self.session = session
         } else {
@@ -219,14 +244,63 @@ public final class CiderClient: @unchecked Sendable {
     /// Runs an Apple Music API request (`/v1/...`) through Cider, which signs
     /// it with the listener's own account, and returns the raw response for
     /// endpoints whose shape isn't a plain page (such as charts).
-    public func amapiData(_ path: String) async throws -> Data {
+    public func amapiData(_ path: String, policy: CachePolicy = .network) async throws -> Data {
+        guard let cache else {
+            if policy == .cacheOnly { throw CiderError.notCached }
+            return try await fetchAmapi(path)
+        }
+        let key = "\(endpoint.id.uuidString)|\(path)"
+        switch policy {
+        case .network:
+            return try await sharedFetch(path, key: key, cache: cache)
+        case .cacheOnly:
+            guard let saved = cache.entry(for: key) else { throw CiderError.notCached }
+            return saved.data
+        case .cacheFirst:
+            if let saved = cache.entry(for: key) {
+                if Date().timeIntervalSince(saved.date) > Self.revalidateAfter {
+                    Task { _ = try? await self.sharedFetch(path, key: key, cache: cache) }
+                }
+                return saved.data
+            }
+            return try await sharedFetch(path, key: key, cache: cache)
+        }
+    }
+
+    private func fetchAmapi(_ path: String) async throws -> Data {
         let (data, _) = try await send("POST", "/api/v1/amapi/run-v3", body: ["path": path], timeout: 20)
         return data
     }
 
+    /// One request per path at a time: everyone asking for the same thing
+    /// shares it, and the answer is saved even if nobody is still waiting.
+    private func sharedFetch(_ path: String, key: String, cache: ResponseCache) async throws -> Data {
+        try await claim(path, key: key, cache: cache).value
+    }
+
+    private func claim(_ path: String, key: String, cache: ResponseCache) -> Task<Data, Error> {
+        flightLock.lock()
+        defer { flightLock.unlock() }
+        if let running = inFlight[key] { return running }
+        let task = Task<Data, Error> { [self] in
+            defer { release(key) }
+            let data = try await fetchAmapi(path)
+            cache.store(data, for: key)
+            return data
+        }
+        inFlight[key] = task
+        return task
+    }
+
+    private func release(_ key: String) {
+        flightLock.lock()
+        inFlight[key] = nil
+        flightLock.unlock()
+    }
+
     /// Runs an Apple Music API request and decodes a page of resources.
-    public func amapi(_ path: String) async throws -> AMPage {
-        try AMAPIDecoding.page(from: await amapiData(path))
+    public func amapi(_ path: String, policy: CachePolicy = .network) async throws -> AMPage {
+        try AMAPIDecoding.page(from: await amapiData(path, policy: policy))
     }
 }
 

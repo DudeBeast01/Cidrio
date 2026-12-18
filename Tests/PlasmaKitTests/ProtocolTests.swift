@@ -391,3 +391,25 @@ final class PairingTests: XCTestCase {
         )
     }
 }
+
+final class ResponseCacheTests: XCTestCase {
+    func testSavesInMemoryAndOnDisk() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("plasma-cache-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let cache = ResponseCache(directory: directory)
+        XCTAssertNil(cache.entry(for: "a"))
+        cache.store(Data("hello".utf8), for: "a")
+        XCTAssertEqual(cache.entry(for: "a")?.data, Data("hello".utf8))
+
+        // A new cache over the same folder finds it once the write has landed.
+        let deadline = Date().addingTimeInterval(2)
+        var found: ResponseCache.Entry?
+        while found == nil, Date() < deadline {
+            found = ResponseCache(directory: directory).entry(for: "a")
+            if found == nil { Thread.sleep(forTimeInterval: 0.05) }
+        }
+        XCTAssertEqual(found?.data, Data("hello".utf8))
+    }
+}

@@ -71,7 +71,7 @@ struct LibraryView: View {
         guard player.isConnected, let music = player.music else { return }
         if !force, loadedKey == player.browseKey { return }
         loadedKey = player.browseKey
-        recent.reset(path: AppleMusicService.recentlyAddedPath, music: music)
+        recent.reset(path: AppleMusicService.recentlyAddedPath, music: music, fresh: force)
     }
 }
 
@@ -258,7 +258,7 @@ struct LibrarySectionView: View {
         guard player.isConnected, let music = player.music else { return }
         if !force, loadedKey == player.browseKey { return }
         loadedKey = player.browseKey
-        list.reset(path: section.path, music: music)
+        list.reset(path: section.path, music: music, fresh: force)
     }
 }
 

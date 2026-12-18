@@ -48,6 +48,7 @@ final class PlayerStore {
     @ObservationIgnored private var client: CiderClient?
     @ObservationIgnored private var session: Task<Void, Never>?
     @ObservationIgnored private var lyricsTask: Task<Void, Never>?
+    @ObservationIgnored private var warmedKey: UUID?
     @ObservationIgnored private var anchorTime = 0.0
     @ObservationIgnored private var anchorDate = Date()
 
@@ -74,7 +75,7 @@ final class PlayerStore {
         link = .connecting
         lastError = nil
 
-        let client = CiderClient(endpoint: endpoint, token: DeviceVault.token(for: endpoint.id))
+        let client = CiderClient(endpoint: endpoint, token: DeviceVault.token(for: endpoint.id), cache: .shared)
         self.client = client
         music = AppleMusicService(client: client)
         DeviceVault.activeID = endpoint.id
@@ -88,6 +89,7 @@ final class PlayerStore {
         session?.cancel()
         session = nil
         lyricsTask?.cancel()
+        warmedKey = nil
         client = nil
         music = nil
         device = nil
@@ -124,6 +126,7 @@ final class PlayerStore {
             case .ready:
                 failures = 0
                 link = .polling
+                warmUp()
                 await refreshAll()
                 await listen(endpoint: endpoint)
             }
@@ -269,10 +272,32 @@ final class PlayerStore {
     // MARK: - Refreshing
 
     func refreshAll() async {
-        await refreshNowPlaying()
-        await refreshQueue()
-        await refreshModes()
-        if let client, let level = try? await client.volume() { volume = level }
+        // All at once: they are independent, and each is a round trip.
+        async let playing: Void = refreshNowPlaying()
+        async let queued: Void = refreshQueue()
+        async let modes: Void = refreshModes()
+        async let level = currentVolume()
+        await playing
+        await queued
+        await modes
+        if let level = await level { volume = level }
+    }
+
+    private func currentVolume() async -> Double? {
+        guard let client else { return nil }
+        return try? await client.volume()
+    }
+
+    /// Loads every tab in the background so each opens already filled in.
+    private func warmUp() {
+        guard let music, warmedKey != device?.id else { return }
+        warmedKey = device?.id
+        Task.detached(priority: .utility) {
+            await music.prewarm { shelves in
+                let artworks = shelves.flatMap { $0.items.prefix(10).map { $0.attributes?.artwork } }
+                Task { @MainActor in ArtworkLoader.shared.prefetch(artworks, pixelSize: 480) }
+            }
+        }
     }
 
     func refreshNowPlaying() async {

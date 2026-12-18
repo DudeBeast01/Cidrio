@@ -59,7 +59,7 @@ public actor AppleMusicService {
 
     public func storefront() async -> String {
         if let cachedStorefront { return cachedStorefront }
-        if let page = try? await client.amapi("/v1/me/storefront"),
+        if let page = try? await client.amapi("/v1/me/storefront", policy: .cacheFirst),
            let id = page.data.first?.id, !id.isEmpty {
             cachedStorefront = id
             return id
@@ -69,9 +69,11 @@ public actor AppleMusicService {
 
     // MARK: - Home
 
-    public func homeShelves() async -> [Shelf] {
-        async let recentlyPlayed = try? client.amapi("/v1/me/recent/played?limit=10")
-        async let recommendations = try? client.amapi("/v1/me/recommendations?limit=8")
+    /// `cacheOnly` answers from the saved copy alone (empty if there is none).
+    public func homeShelves(cacheOnly: Bool = false) async -> [Shelf] {
+        let policy: CachePolicy = cacheOnly ? .cacheOnly : .network
+        async let recentlyPlayed = try? client.amapi("/v1/me/recent/played?limit=10", policy: policy)
+        async let recommendations = try? client.amapi("/v1/me/recommendations?limit=8", policy: policy)
 
         var recommended: [Shelf] = []
         if let page = await recommendations {
@@ -104,8 +106,8 @@ public actor AppleMusicService {
 
     /// Loads one page. Apple's `next` link can drop the `limit` that was asked
     /// for, which would shrink every later page, so it is carried over.
-    public func page(path: String) async throws -> ResourcePage {
-        let page = try await client.amapi(path)
+    public func page(path: String, fresh: Bool = false) async throws -> ResourcePage {
+        let page = try await client.amapi(path, policy: fresh ? .network : .cacheFirst)
         return ResourcePage(items: page.data, next: page.next.map { Self.carryingLimit($0, from: path) })
     }
 
@@ -126,10 +128,11 @@ public actor AppleMusicService {
     // MARK: - New & Radio
 
     /// The New tab: new releases when the catalog offers them, then charts.
-    public func newShelves(limit: Int = 10) async -> [Shelf] {
+    public func newShelves(limit: Int = 10, cacheOnly: Bool = false) async -> [Shelf] {
         let storefront = await storefront()
-        async let releases = try? client.amapi("/v1/catalog/\(storefront)/new-releases?limit=15")
-        async let charts = chartData(storefront: storefront, limit: limit)
+        let policy: CachePolicy = cacheOnly ? .cacheOnly : .network
+        async let releases = try? client.amapi("/v1/catalog/\(storefront)/new-releases?limit=15", policy: policy)
+        async let charts = chartData(storefront: storefront, limit: limit, policy: policy)
 
         var shelves: [Shelf] = []
         if let page = await releases, !page.data.isEmpty {
@@ -141,16 +144,19 @@ public actor AppleMusicService {
         return shelves
     }
 
-    private func chartData(storefront: String, limit: Int) async -> Data? {
-        try? await client.amapiData("/v1/catalog/\(storefront)/charts?types=albums,playlists,songs&limit=\(limit)")
+    private func chartData(storefront: String, limit: Int, policy: CachePolicy) async -> Data? {
+        try? await client.amapiData("/v1/catalog/\(storefront)/charts?types=albums,playlists,songs&limit=\(limit)", policy: policy)
     }
 
     /// Apple Music's live radio stations, for the Radio tab. This is the
     /// request Apple documents for stations: `filter[featured]` is required,
     /// a bare `/stations` is not a listing.
-    public func radioStations() async -> [AMResource] {
+    public func radioStations(cacheOnly: Bool = false) async -> [AMResource] {
         let storefront = await storefront()
-        guard let page = try? await client.amapi("/v1/catalog/\(storefront)/stations?filter[featured]=apple-music-live-radio") else {
+        guard let page = try? await client.amapi(
+            "/v1/catalog/\(storefront)/stations?filter[featured]=apple-music-live-radio",
+            policy: cacheOnly ? .cacheOnly : .network
+        ) else {
             return []
         }
         return page.data
@@ -161,7 +167,7 @@ public actor AppleMusicService {
         var nextPath: String? = path
         var pages = 0
         while let current = nextPath, pages < maxPages {
-            let page = try await client.amapi(current)
+            let page = try await client.amapi(current, policy: .cacheFirst)
             items.append(contentsOf: page.data)
             nextPath = page.next.map { Self.carryingLimit($0, from: current) }
             pages += 1
@@ -197,7 +203,7 @@ public actor AppleMusicService {
                 return plain
             }
             if resource.kind != .artist,
-               let page = try? await client.amapi("\(base)?include=tracks"),
+               let page = try? await client.amapi("\(base)?include=tracks", policy: .cacheFirst),
                let inline = page.data.first?.tracks, !inline.isEmpty {
                 return inline
             }
@@ -222,13 +228,57 @@ public actor AppleMusicService {
     public func lyrics(forSongID id: String) async -> Lyrics? {
         let storefront = await storefront()
         for kind in ["syllable-lyrics", "lyrics"] {
-            guard let page = try? await client.amapi("/v1/catalog/\(storefront)/songs/\(id)/\(kind)"),
+            guard let page = try? await client.amapi("/v1/catalog/\(storefront)/songs/\(id)/\(kind)", policy: .cacheFirst),
                   let ttml = page.data.first?.attributes?.ttml,
                   let lyrics = TTMLParser.parse(ttml)
             else { continue }
             return lyrics
         }
         return nil
+    }
+
+    // MARK: - Warming up
+
+    /// Loads the main screens, the library's first pages and the track lists
+    /// of the first albums and playlists in the background right after
+    /// connecting, so they are saved and open at once. `onShelves` gets the
+    /// Home and New shelves as soon as they arrive (for artwork).
+    public func prewarm(onShelves: @escaping @Sendable ([Shelf]) -> Void) async {
+        _ = await storefront()
+        async let home = homeShelves()
+        async let new = newShelves()
+        async let radio = radioStations()
+        async let library: Void = warmLibrary()
+
+        let homeResult = await home
+        onShelves(homeResult)
+        await warmDetails(of: homeResult)
+        let newResult = await new
+        onShelves(newResult)
+        await warmDetails(of: newResult)
+        _ = await radio
+        await library
+    }
+
+    private func warmLibrary() async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { _ = try? await self.page(path: Self.recentlyAddedPath, fresh: true) }
+            for section in LibrarySection.allCases {
+                group.addTask { _ = try? await self.page(path: section.path, fresh: true) }
+            }
+        }
+    }
+
+    /// Track lists for the first few albums and playlists of each shelf.
+    private func warmDetails(of shelves: [Shelf]) async {
+        let targets = shelves.prefix(3).flatMap { shelf in
+            shelf.items.prefix(4).filter { $0.kind == .album || $0.kind == .playlist }
+        }
+        await withTaskGroup(of: Void.self) { group in
+            for item in targets.prefix(12) where item.tracks?.isEmpty != false {
+                group.addTask { _ = try? await self.children(of: item) }
+            }
+        }
     }
 
     // MARK: - Helpers

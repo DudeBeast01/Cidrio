@@ -50,7 +50,12 @@ struct RadioView: View {
         guard player.isConnected, let music = player.music else { return }
         let key = player.browseKey
         if !force, key == loadedKey, !stations.isEmpty { return }
-        isLoading = true
+        // Show the saved copy at once, then replace it with the fresh one.
+        if stations.isEmpty {
+            let saved = await music.radioStations(cacheOnly: true)
+            if !Task.isCancelled, !saved.isEmpty { stations = saved }
+        }
+        isLoading = stations.isEmpty
         defer { isLoading = false }
         let result = await music.radioStations()
         guard !Task.isCancelled else { return }

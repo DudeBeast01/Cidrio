@@ -1,4 +1,5 @@
 import SwiftUI
+import PlasmaKit
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
@@ -107,6 +108,7 @@ struct SettingsView: View {
             .confirmationDialog("Clear the image cache?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Clear Cache", role: .destructive) {
                     ArtworkLoader.shared.clear()
+                    ResponseCache.shared.clear()
                     cacheSize = ArtworkLoader.shared.diskUsageText
                 }
             }

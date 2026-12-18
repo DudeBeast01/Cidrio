@@ -23,9 +23,12 @@ final class PagedList {
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var pages = 0
+    /// Pull to refresh: the first page comes from Cider, not the saved copy.
+    @ObservationIgnored private var freshFirstPage = false
 
     /// Starts over at `path`.
-    func reset(path: String, music: AppleMusicService) {
+    func reset(path: String, music: AppleMusicService, fresh: Bool = false) {
+        freshFirstPage = fresh
         task?.cancel()
         generation += 1
         pages = 0
@@ -44,11 +47,12 @@ final class PagedList {
         guard !isLoading, hasMore, failure == nil, let path = nextPath, let music else { return }
         isLoading = true
         let token = generation
+        let fresh = freshFirstPage && pages == 0
         // Unstructured on purpose: the footer's own task is cancelled whenever
         // it scrolls away, and that must not abort a request already running.
         task = Task { [weak self] in
             do {
-                let page = try await music.page(path: path)
+                let page = try await music.page(path: path, fresh: fresh)
                 self?.finish(page, token: token)
             } catch {
                 self?.fail(error, token: token)

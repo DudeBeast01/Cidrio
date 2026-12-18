@@ -35,6 +35,7 @@ enum Changelog {
                 "Play and Shuffle at the top of your Songs list",
                 "Album pages that take the colour of the artwork",
                 "Album art cached on your phone for faster loading",
+                "Pages are saved on your phone and open instantly, then refresh behind the scenes; every tab and the first albums are loaded as soon as you connect",
                 "The system's Now Playing card on the Lock Screen, with its own controls and scrubber",
                 "A Home Screen widget in small and medium sizes",
                 "Settings: haptics, lyrics size, Lock Screen options and image cache",
