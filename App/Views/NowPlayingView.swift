@@ -3,6 +3,7 @@ import UIKit
 import PlasmaKit
 
 struct NowPlayingView: View {
+    @Environment(PinnedAlbumsStore.self) private var pinned
     enum Mode {
         case artwork, lyrics, queue
     }
@@ -137,6 +138,13 @@ struct NowPlayingView: View {
                     player.suggestLess()
                 } label: {
                     Label("Suggest Less Like This", systemImage: "hand.thumbsdown")
+                }
+                if let info = player.nowPlaying, let id = info.playParams?.id {
+                    let song = AMResource(id: id, type: "songs", attributes: info)
+                    Button { pinned.toggle(song) } label: {
+                        Label(pinned.isPinned(song) ? "Unpin Song" : "Pin Song",
+                              systemImage: pinned.isPinned(song) ? "pin.slash" : "pin")
+                    }
                 }
                 if let name = player.nowPlaying?.displayName {
                     ShareLink(item: "\(name) \u{2013} \(player.nowPlaying?.artistName ?? "")") {

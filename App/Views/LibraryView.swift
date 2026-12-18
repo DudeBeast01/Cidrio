@@ -114,7 +114,7 @@ private struct PinnedTile: View {
             ArtworkView(
                 artwork: resource.attributes?.artwork,
                 pixelSize: 360,
-                cornerRadius: 12
+                cornerRadius: resource.kind == .artist ? 500 : 12
             )
             Text(resource.title)
                 .font(.subheadline)

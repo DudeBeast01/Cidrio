@@ -31,7 +31,7 @@ enum Changelog {
                 "Word-by-word lyrics that follow the song, with a lift on long held notes and dots for instrumental breaks",
                 "A full-screen player that opens out of the mini player",
                 "Apple's own Liquid Glass tab bar with a mini player that tucks into it, and a Search button that splits off when the bar collapses",
-                "Home, New, Radio, Library and Search tabs, with pinned albums and songs and infinite scrolling",
+                "Home, New, Radio, Library and Search tabs, with pinned albums, songs, playlists and artists and infinite scrolling",
                 "Play and Shuffle at the top of your Songs list",
                 "Album pages that take the colour of the artwork",
                 "Album art cached on your phone for faster loading",

@@ -11,8 +11,13 @@ struct PinnedAlbum: Codable, Identifiable, Hashable {
     var artworkURL: String?
     var type: String?
     var href: String?
+    /// What Cider needs to play a pinned song (older pins don't have these).
+    var playID: String?
+    var playKind: String?
 
     init(_ resource: AMResource) {
+        playID = resource.attributes?.playParams?.id
+        playKind = resource.attributes?.playParams?.kind
         id = resource.id
         title = resource.title
         artist = resource.attributes?.artistName ?? ""
@@ -30,7 +35,8 @@ struct PinnedAlbum: Codable, Identifiable, Hashable {
             attributes: MediaAttributes(
                 name: title,
                 artistName: artist,
-                artwork: Artwork(url: artworkURL)
+                artwork: Artwork(url: artworkURL),
+                playParams: playID == nil ? nil : PlayParams(id: playID, kind: playKind)
             )
         )
     }
@@ -54,8 +60,16 @@ final class PinnedAlbumsStore {
         albums.contains { $0.id == resource.id }
     }
 
-    /// Pins the album (newest first) or unpins it.
+    /// Puts a pin first in the list.
+    func moveToFront(_ resource: AMResource) {
+        guard let index = albums.firstIndex(where: { $0.id == resource.id }), index > 0 else { return }
+        albums.insert(albums.remove(at: index), at: 0)
+        save()
+    }
+
+    /// Pins the item (newest first) or unpins it.
     func toggle(_ resource: AMResource) {
+        AppSettings.shared.tap()
         if isPinned(resource) {
             albums.removeAll { $0.id == resource.id }
         } else {

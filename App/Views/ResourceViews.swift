@@ -37,12 +37,24 @@ struct ResourceMenu: View {
                 Label("Play Later", systemImage: "text.line.last.and.arrowtriangle.forward")
             }
         }
-        if resource.kind == .album || resource.kind == .song {
+        if resource.kind == .album || resource.kind == .song
+            || resource.kind == .playlist || resource.kind == .artist {
             let isPinned = pinned.isPinned(resource)
-            let noun = resource.kind == .song ? "Song" : "Album"
+            let noun: String
+            switch resource.kind {
+            case .song: noun = "Song"
+            case .playlist: noun = "Playlist"
+            case .artist: noun = "Artist"
+            default: noun = "Album"
+            }
             Button { pinned.toggle(resource) } label: {
                 Label(isPinned ? "Unpin \(noun)" : "Pin \(noun)",
                       systemImage: isPinned ? "pin.slash" : "pin")
+            }
+            if isPinned {
+                Button { pinned.moveToFront(resource) } label: {
+                    Label("Move Pin to Front", systemImage: "arrow.up.left")
+                }
             }
         }
     }
