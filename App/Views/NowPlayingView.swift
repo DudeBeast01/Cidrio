@@ -12,6 +12,9 @@ struct NowPlayingView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var mode: Mode = .artwork
     @State private var showDevices = false
+    @State private var showInfo = false
+    /// The album or artist opened from the menu.
+    @State private var destination: AMResource?
     @Namespace private var artworkSpace
 
     private var palette: [Color] {
@@ -37,6 +40,20 @@ struct NowPlayingView: View {
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showDevices) { DevicesView() }
+        .sheet(isPresented: $showInfo) {
+            if let info = player.nowPlaying { SongInfoView(info: info) }
+        }
+        .sheet(item: $destination) { item in
+            NavigationStack {
+                ResourceDetailView(resource: item)
+                    .navigationDestination(for: AMResource.self) { ResourceDetailView(resource: $0) }
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { destination = nil }
+                        }
+                    }
+            }
+        }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = AppSettings.shared.keepScreenAwake }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
@@ -138,6 +155,23 @@ struct NowPlayingView: View {
                     player.suggestLess()
                 } label: {
                     Label("Suggest Less Like This", systemImage: "hand.thumbsdown")
+                }
+                if let info = player.nowPlaying {
+                    Button { showInfo = true } label: {
+                        Label("Song Info", systemImage: "info.circle")
+                    }
+                    if let songID = info.catalogSongID, let music = player.music {
+                        Button {
+                            Task { destination = await music.albumAndArtist(ofSongID: songID).album }
+                        } label: {
+                            Label("Go to Album", systemImage: "square.stack")
+                        }
+                        Button {
+                            Task { destination = await music.albumAndArtist(ofSongID: songID).artist }
+                        } label: {
+                            Label("Go to Artist", systemImage: "music.mic")
+                        }
+                    }
                 }
                 if let info = player.nowPlaying, let id = info.playParams?.id {
                     let song = AMResource(id: id, type: "songs", attributes: info)

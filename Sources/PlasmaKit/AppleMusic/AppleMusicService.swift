@@ -258,6 +258,16 @@ public actor AppleMusicService {
         return "/v1/catalog/\(storefront)/\(type)/\(resource.id)"
     }
 
+    // MARK: - Related
+
+    /// The album and the artist a catalog song belongs to.
+    public func albumAndArtist(ofSongID id: String) async -> (album: AMResource?, artist: AMResource?) {
+        let storefront = await storefront()
+        async let albums = try? client.amapi("/v1/catalog/\(storefront)/songs/\(id)/albums", policy: .cacheFirst)
+        async let artists = try? client.amapi("/v1/catalog/\(storefront)/songs/\(id)/artists", policy: .cacheFirst)
+        return (await albums?.data.first, await artists?.data.first)
+    }
+
     // MARK: - Lyrics
 
     /// Word-synced lyrics when the song has them, otherwise line-synced.
