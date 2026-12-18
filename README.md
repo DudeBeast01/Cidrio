@@ -1,3 +1,5 @@
+<img width="1280" height="320" alt="Plasma Banner Picture" src="https://github.com/user-attachments/assets/e87c5862-a944-4ca8-92ff-eb005dda3290" />
+
 # Plasma Remote
 
 <picture align="right">
