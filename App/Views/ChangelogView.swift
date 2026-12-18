@@ -16,7 +16,7 @@ struct ChangelogEntry: Identifiable, Hashable {
 }
 
 enum Changelog {
-    private static let repo = "https://github.com/DudeBeast01/Project-Switchboard"
+    private static let repo = "https://github.com/DudeBeast01/Plasma"
 
     /// Add each release at the top; the first gets the banner.
     static let entries: [ChangelogEntry] = [

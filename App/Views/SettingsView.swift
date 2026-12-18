@@ -88,7 +88,7 @@ struct SettingsView: View {
                         Label("Show Welcome Tour", systemImage: "sparkles")
                     }
                     LabeledContent("Version", value: version)
-                    Link(destination: URL(string: "https://github.com/DudeBeast01/Project-Switchboard")!) {
+                    Link(destination: URL(string: "https://github.com/DudeBeast01/Plasma")!) {
                         Label("Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
                     }
                     NavigationLink {
