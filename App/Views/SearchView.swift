@@ -8,6 +8,7 @@ struct SearchView: View {
     @State private var isSearching = false
     @State private var searchedQuery: String?
     @State private var failure: String?
+    @State private var recents = RecentSearches.load()
 
     var body: some View {
         NavigationStack {
@@ -31,6 +32,29 @@ struct SearchView: View {
                         systemImage: "exclamationmark.triangle.fill",
                         description: Text(failure)
                     )
+                } else if term.isEmpty, !recents.isEmpty {
+                    List {
+                        Section {
+                            ForEach(recents, id: \.self) { item in
+                                Button { term = item } label: {
+                                    Label(item, systemImage: "clock")
+                                        .foregroundStyle(.primary)
+                                }
+                            }
+                        } header: {
+                            HStack {
+                                Text("Recent Searches")
+                                Spacer()
+                                Button("Clear") {
+                                    recents = []
+                                    RecentSearches.save([])
+                                }
+                                .font(.subheadline)
+                            }
+                            .textCase(nil)
+                        }
+                    }
+                    .scrollContentBackground(.hidden)
                 } else if term.isEmpty {
                     ContentUnavailableView(
                         "Search Apple Music",
@@ -93,6 +117,10 @@ struct SearchView: View {
             guard !Task.isCancelled else { return }
             results = found
             searchedQuery = query
+            if !found.isEmpty {
+                recents = RecentSearches.adding(query, to: recents)
+                RecentSearches.save(recents)
+            }
         } catch {
             // Typing another letter cancels the request in flight; that is
             // not a failure.
@@ -101,5 +129,25 @@ struct SearchView: View {
             failure = error.localizedDescription
         }
         isSearching = false
+    }
+}
+
+
+/// The last few things searched for, kept on this phone.
+enum RecentSearches {
+    private static let key = "settings.recentSearches"
+
+    static func load() -> [String] {
+        UserDefaults.standard.stringArray(forKey: key) ?? []
+    }
+
+    static func save(_ items: [String]) {
+        UserDefaults.standard.set(items, forKey: key)
+    }
+
+    static func adding(_ query: String, to items: [String]) -> [String] {
+        var list = items.filter { $0.caseInsensitiveCompare(query) != .orderedSame }
+        list.insert(query, at: 0)
+        return Array(list.prefix(8))
     }
 }

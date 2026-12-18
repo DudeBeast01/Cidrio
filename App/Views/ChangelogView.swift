@@ -36,6 +36,8 @@ enum Changelog {
                 "Pin albums, songs, playlists and artists to the top of Library",
                 "Pages saved on your phone so they open instantly, then refresh behind the scenes",
                 "A sleep timer, Share Song and Keep Screen On, in the player and Settings",
+                "Play Next and Play Later confirm with a banner, and queue whole albums and playlists on Cider 4.1 and later",
+                "Recent searches under the Search field",
                 "The Now Playing card on the Lock Screen and a Home Screen widget in small and medium sizes",
                 "Themes: Christmas (limited time), Beach and 2099",
                 "App icons: Christmas, Beach, 2099, Graphite and Sunset",

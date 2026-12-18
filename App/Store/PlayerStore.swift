@@ -566,7 +566,23 @@ final class PlayerStore {
         }
     }
 
+    /// A short message shown over the app ("Playing Next"), cleared by itself.
+    private(set) var toast: String?
+    @ObservationIgnored private var toastTask: Task<Void, Never>?
+
+    func showToast(_ text: String) {
+        AppSettings.shared.tap()
+        toast = text
+        toastTask?.cancel()
+        toastTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { self?.toast = nil }
+        }
+    }
+
     func playNext(_ resource: AMResource) {
+        // Cider 4.1 queues every track of an album or playlist.
+        showToast(resource.kind == .song ? "Playing Next" : "\(resource.pinNoun) Playing Next")
         run { try await $0.playNext(type: resource.type ?? "songs", id: resource.id) }
         Task {
             try? await Task.sleep(nanoseconds: 600_000_000)
@@ -575,6 +591,7 @@ final class PlayerStore {
     }
 
     func playLater(_ resource: AMResource) {
+        showToast(resource.kind == .song ? "Added to Queue" : "\(resource.pinNoun) Added to Queue")
         run { try await $0.playLater(type: resource.type ?? "songs", id: resource.id) }
         Task {
             try? await Task.sleep(nanoseconds: 600_000_000)
