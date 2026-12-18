@@ -24,31 +24,24 @@ enum Changelog {
             version: "1.0.0",
             title: "Hello, Plasma",
             authors: ["DudeBeast01", "Claude"],
-            note: "Plasma 1.0.0 is the first release: a remote for Cider that looks and feels like Apple Music, with your music on the Lock Screen and Home Screen too.",
+            note: "Plasma 1.0.0 is the first public release: a remote for Cider that looks and feels like Apple Music. It is an independent app and isn't affiliated with Apple or Cider.",
             added: [
                 "Play, pause, skip, seek, volume and the queue for Cider on your computer",
-                "Nearby pairing: Plasma finds Cider on your network and asks it for access",
-                "Word-by-word lyrics that follow the song, with a lift on long held notes and dots for instrumental breaks",
-                "A full-screen player that opens out of the mini player",
-                "Apple's own Liquid Glass tab bar with a mini player that tucks into it, and a Search button that splits off when the bar collapses",
-                "Home, New, Radio, Library and Search tabs, with pinned albums, songs, playlists and artists and infinite scrolling",
-                "Play and Shuffle at the top of your Songs list",
-                "Album pages that take the colour of the artwork",
-                "Album art cached on your phone for faster loading",
-                "Pages are saved on your phone and open instantly, then refresh behind the scenes; every tab and the first albums are loaded as soon as you connect",
-                "The system's Now Playing card on the Lock Screen, with its own controls and scrubber",
-                "A Home Screen widget in small and medium sizes",
-                "Settings: haptics, lyrics size, Lock Screen options and image cache",
-                "Themes: Christmas (limited time), Beach and 2099, with their own colours, scenery and moving details",
-                "App icons: Christmas, Beach, 2099, Graphite and Sunset, chosen in Settings",
-                "A welcome tour the first time the app opens, which you can replay from Settings",
-                "A sleep timer in the player menu: 5 to 60 minutes, or the end of the song",
-                "Swipe the mini player sideways to skip or go back",
-                "Share Song from the player menu",
-                "Keep Screen On in Player, in Settings",
-                "This changelog",
+                "Connect by finding Cider on your network, scanning a QR code or typing an address",
+                "My Computers: pick which computer to control, with its system icon and an on or off light",
+                "Word-by-word lyrics that follow the song, with dots for instrumental breaks and a text size you can change",
+                "A full-screen player that opens out of the mini player and takes the colours of the artwork",
+                "Apple's Liquid Glass tab bar with a mini player you can swipe to skip",
+                "Home, New, Radio, Library and Search, with Play and Shuffle at the top of your Songs",
+                "Pin albums, songs, playlists and artists to the top of Library",
+                "Pages saved on your phone so they open instantly, then refresh behind the scenes",
+                "A sleep timer, Share Song and Keep Screen On, in the player and Settings",
+                "The Now Playing card on the Lock Screen and a Home Screen widget in small and medium sizes",
+                "Themes: Christmas (limited time), Beach and 2099",
+                "App icons: Christmas, Beach, 2099, Graphite and Sunset",
+                "A welcome tour the first time Plasma opens, which you can replay from Settings",
             ],
-            link: URL(string: repo + "/commits/initial-app")
+            link: URL(string: repo + "/commits")
         ),
     ]
 }
@@ -61,7 +54,6 @@ struct ChangelogView: View {
             if let first = Changelog.entries.first {
                 Button { selected = first } label: { banner(first) }
                     .buttonStyle(.plain)
-                    .listRowInsets(EdgeInsets())
             }
 
             let older = Array(Changelog.entries.dropFirst())
@@ -90,50 +82,33 @@ struct ChangelogView: View {
         }
     }
 
+    /// A plain row in the system's own style: the version, large, with the
+    /// app icon, like the rows in Apple's Settings.
     private func banner(_ entry: ChangelogEntry) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            LinearGradient(
-                colors: [Color.accentColor, Color.accentColor.mix(with: .indigo, by: 0.6)],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            )
-            Image(systemName: "waveform")
-                .font(.system(size: 150, weight: .bold))
-                .foregroundStyle(.white.opacity(0.13))
-                .offset(x: 170, y: -30)
-
-            Text(entry.version)
-                .font(.system(size: 88, weight: .black))
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-            .foregroundStyle(.white)
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-
+        HStack(spacing: 14) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Version")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Text(entry.version)
+                    .font(.system(size: 52, weight: .black))
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            Image("IconPreview-Plasma")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 60, height: 60)
+                .clipShape(RoundedRectangle(cornerRadius: 13.5, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 13.5, style: .continuous)
+                    .strokeBorder(.primary.opacity(0.1), lineWidth: 0.5))
             Image(systemName: "chevron.forward")
-                .font(.headline)
-                .foregroundStyle(.white.opacity(0.8))
-                .padding(20)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
         }
-        .frame(height: 170)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(.vertical, 8)
         .contentShape(Rectangle())
-        .padding(12)
-    }
-}
-
-private struct CountPill: View {
-    let count: Int
-    let label: String
-    let colour: Color
-
-    var body: some View {
-        Text("\(count) \(label)")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(colour)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(colour.opacity(0.22), in: .capsule)
     }
 }
 

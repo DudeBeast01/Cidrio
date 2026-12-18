@@ -31,7 +31,7 @@ struct OnboardingView: View {
             points: [
                 ("wifi", "Nearby computers appear automatically"),
                 ("lock.shield", "You approve every phone on the computer itself"),
-                ("arrow.clockwise", "It reconnects to your last computer on launch"),
+                ("qrcode.viewfinder", "Or scan a QR code, or type an address"),
             ]
         ),
         Page(
@@ -50,8 +50,8 @@ struct OnboardingView: View {
             text: "Everything you expect from Apple Music, with a few extras.",
             points: [
                 ("square.grid.2x2", "New and Radio tabs to discover music"),
-                ("pin", "Pin favourite albums and songs to the top of Library"),
-                ("paintpalette", "Album pages take the colour of the artwork"),
+                ("pin", "Pin albums, songs, playlists and artists to the top of Library"),
+                ("bolt", "Pages are saved on your phone, so they open instantly"),
             ]
         ),
         Page(
@@ -61,7 +61,7 @@ struct OnboardingView: View {
             points: [
                 ("arrow.up.left.and.arrow.down.right", "The player opens out of the mini player"),
                 ("text.line.first.and.arrowtriangle.forward", "Long titles scroll instead of cutting off"),
-                ("gearshape", "Tweak things any time in Settings"),
+                ("moon.zzz", "A sleep timer, Share Song and more in the player menu"),
             ]
         ),
     ]
