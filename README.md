@@ -1,3 +1,5 @@
+<img width="938" height="106" alt="Plasma Remote" src="https://github.com/user-attachments/assets/906f11a0-8340-4c34-80fa-f259354e8002" />
+
 # Plasma Remote
 
 <picture align="right">
