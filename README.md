@@ -1,4 +1,4 @@
-<img width="938" height="106" alt="Plasma Remote" src="https://github.com/user-attachments/assets/906f11a0-8340-4c34-80fa-f259354e8002" />
+<img width="1280" height="320" alt="Documdsfdsfent" src="https://github.com/user-attachments/assets/e87c5862-a944-4ca8-92ff-eb005dda3290" />
 
 # Plasma Remote
 
