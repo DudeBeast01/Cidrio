@@ -11,6 +11,18 @@ extension AMResource {
     }
 }
 
+extension AMResource {
+    /// "Song", "Album" and so on, for the pin menu.
+    var pinNoun: String {
+        switch kind {
+        case .song: return "Song"
+        case .playlist: return "Playlist"
+        case .artist: return "Artist"
+        default: return "Album"
+        }
+    }
+}
+
 enum ResourceGrid {
     /// Two columns, as in Apple Music's Library.
     static let columns = [
@@ -40,13 +52,7 @@ struct ResourceMenu: View {
         if resource.kind == .album || resource.kind == .song
             || resource.kind == .playlist || resource.kind == .artist {
             let isPinned = pinned.isPinned(resource)
-            let noun: String
-            switch resource.kind {
-            case .song: noun = "Song"
-            case .playlist: noun = "Playlist"
-            case .artist: noun = "Artist"
-            default: noun = "Album"
-            }
+            let noun = resource.pinNoun
             Button { pinned.toggle(resource) } label: {
                 Label(isPinned ? "Unpin \(noun)" : "Pin \(noun)",
                       systemImage: isPinned ? "pin.slash" : "pin")
