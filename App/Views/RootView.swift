@@ -2,6 +2,7 @@ import SwiftUI
 import PlasmaKit
 
 struct RootView: View {
+    @Environment(PlayerStore.self) private var player
     @State private var showNowPlaying = false
     @Namespace private var playerSpace
     @State private var selection: RootTab = .home
