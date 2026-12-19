@@ -64,8 +64,8 @@ public final class CiderClient: @unchecked Sendable {
     private static let revalidateAfter: TimeInterval = 30
     private static let playback = "/api/v1/playback"
 
-    /// The queue endpoints are documented as 1-indexed.
-    static let queueIndexBase = 1
+    /// Cider Remote (the official app) sends plain 0-based list positions, so no shift.
+    static let queueIndexBase = 0
 
     public init(
         endpoint: CiderEndpoint,

@@ -346,7 +346,8 @@ final class PlayerStore {
     }
 
     func refreshQueue() async {
-        guard let client, let items = try? await client.queue() else { return }
+        // Don't overwrite a reorder that Cider hasn't applied yet.
+        guard pendingQueueEdits == 0, let client, let items = try? await client.queue() else { return }
         queue = items
     }
 
@@ -404,6 +405,8 @@ final class PlayerStore {
         return Array(queue[start...])
     }
 
+    private var pendingQueueEdits = 0
+
     private var upNextOffset: Int {
         (currentQueueIndex ?? -1) + 1
     }
@@ -415,14 +418,38 @@ final class PlayerStore {
         guard queue.indices.contains(from), queue.indices.contains(to), from != to else { return }
         let item = queue.remove(at: from)
         queue.insert(item, at: to)
-        run { try await $0.moveQueueItem(from: from, to: to) }
+        pendingQueueEdits += 1
+        guard let client else { return }
+        Task {
+            do {
+                try await client.moveQueueItem(from: from, to: to)
+            } catch {
+                lastError = error.localizedDescription
+            }
+            // Cider needs a moment to apply the move; then trust its own order
+            // so the list matches what will really play (also when shuffled).
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            pendingQueueEdits -= 1
+            await refreshQueue()
+        }
     }
 
     func removeUpNext(at index: Int) {
         let position = upNextOffset + index
         guard queue.indices.contains(position) else { return }
         queue.remove(at: position)
-        run { try await $0.removeQueueItem(at: position) }
+        pendingQueueEdits += 1
+        guard let client else { return }
+        Task {
+            do {
+                try await client.removeQueueItem(at: position)
+            } catch {
+                lastError = error.localizedDescription
+            }
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            pendingQueueEdits -= 1
+            await refreshQueue()
+        }
     }
 
     // MARK: - Commands
