@@ -244,6 +244,8 @@ struct ResourceDetailView: View {
     /// The artwork's colour. Library albums don't come with one, so it is
     /// worked out from the image.
     @State private var computedHex: String?
+    /// The request made for the songs, shown if nothing comes back.
+    @State private var askedFor: String?
 
     private var isArtist: Bool { resource.kind == .artist }
 
@@ -274,9 +276,23 @@ struct ResourceDetailView: View {
                 if isLoading {
                     placeholder
                 } else if let failure {
-                    Text(failure)
-                        .foregroundStyle(.secondary)
-                        .padding()
+                    VStack(spacing: 12) {
+                        Text(failure).foregroundStyle(.secondary)
+                        Button("Try Again") { Task { await load(force: true) } }
+                    }
+                    .padding()
+                } else if children.isEmpty {
+                    VStack(spacing: 12) {
+                        Text("No songs came back.").foregroundStyle(.secondary)
+                        if let askedFor {
+                            Text(askedFor)
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                                .multilineTextAlignment(.center)
+                        }
+                        Button("Try Again") { Task { await load(force: true) } }
+                    }
+                    .padding()
                 } else if isArtist {
                     LazyVGrid(columns: ResourceGrid.columns, spacing: 20) {
                         ForEach(Array(children.enumerated()), id: \.offset) { _, album in
@@ -529,9 +545,14 @@ struct ResourceDetailView: View {
 
     // MARK: - Loading
 
-    private func load() async {
-        guard children.isEmpty, let music = player.music else { return }
+    private func load(force: Bool = false) async {
+        guard force || children.isEmpty, let music = player.music else { return }
+        if force {
+            children = []
+            isLoading = true
+        }
         failure = nil
+        askedFor = await music.href(for: resource)
         if let inline = resource.tracks, !inline.isEmpty {
             children = inline
             isLoading = false

@@ -190,12 +190,12 @@ public actor AppleMusicService {
         return page.data
     }
 
-    func collect(path: String, maxPages: Int) async throws -> [AMResource] {
+    func collect(path: String, maxPages: Int, policy: CachePolicy = .cacheFirst) async throws -> [AMResource] {
         var items: [AMResource] = []
         var nextPath: String? = path
         var pages = 0
         while let current = nextPath, pages < maxPages {
-            let page = try await client.amapi(current, policy: .cacheFirst)
+            let page = try await client.amapi(current, policy: policy)
             items.append(contentsOf: page.data)
             nextPath = page.next.map { Self.carryingLimit($0, from: current) }
             pages += 1
@@ -229,15 +229,15 @@ public actor AppleMusicService {
         guard let base = await href(for: resource) else { return [] }
         let suffix = resource.kind == .artist ? "albums" : "tracks"
         do {
-            return try await collect(path: "\(base)/\(suffix)?limit=100", maxPages: 4)
+            return try await collect(path: "\(base)/\(suffix)?limit=100", maxPages: 4, policy: .network)
         } catch {
             // Some library items answer 400 to the limit. Try the plain
             // request, then the tracks included with the album itself.
-            if let plain = try? await collect(path: "\(base)/\(suffix)", maxPages: 8), !plain.isEmpty {
+            if let plain = try? await collect(path: "\(base)/\(suffix)", maxPages: 8, policy: .network), !plain.isEmpty {
                 return plain
             }
             if resource.kind != .artist,
-               let page = try? await client.amapi("\(base)?include=tracks", policy: .cacheFirst),
+               let page = try? await client.amapi("\(base)?include=tracks", policy: .network),
                let inline = page.data.first?.tracks, !inline.isEmpty {
                 return inline
             }
