@@ -249,7 +249,9 @@ struct ResourceDetailView: View {
 
     /// The page takes the artwork's own background colour, as in Apple Music,
     /// whatever the system appearance. Without a colour it follows the system.
-    private var bgHex: String? { computedHex ?? resource.attributes?.artwork?.bgColor }
+    private var bgHex: String? {
+        computedHex ?? ArtworkColor.cachedHex(for: resource.attributes?.artwork)
+    }
 
     private var tint: Color {
         bgHex.map { Color(hex: $0) } ?? Color(.systemBackground)
@@ -270,7 +272,7 @@ struct ResourceDetailView: View {
             VStack(spacing: 0) {
                 header
                 if isLoading {
-                    ProgressView().padding(.top, 40)
+                    placeholder
                 } else if let failure {
                     Text(failure)
                         .foregroundStyle(.secondary)
@@ -312,7 +314,47 @@ struct ResourceDetailView: View {
             }
         }
         .task { await load() }
-        .task { computedHex = await ArtworkColor.hex(for: resource.attributes?.artwork) }
+        .task {
+            let hex = await ArtworkColor.hex(for: resource.attributes?.artwork)
+            withAnimation(.easeInOut(duration: 0.35)) { computedHex = hex }
+        }
+        .animation(.easeOut(duration: 0.25), value: isLoading)
+    }
+
+    /// The page's shape while the songs load: the header and colour are
+    /// already there, and the rows fill in behind it.
+    @ViewBuilder
+    private var placeholder: some View {
+        if isArtist {
+            LazyVGrid(columns: ResourceGrid.columns, spacing: 20) {
+                ForEach(0..<4, id: \.self) { _ in
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(.primary.opacity(0.1))
+                        .aspectRatio(1, contentMode: .fit)
+                }
+            }
+            .padding()
+        } else {
+            VStack(spacing: 0) {
+                Divider().padding(.horizontal, 20)
+                ForEach(0..<8, id: \.self) { _ in
+                    HStack(spacing: 14) {
+                        Text("00").frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Song title goes here").font(.system(size: 18))
+                            Text("Artist name").font(.system(size: 15))
+                        }
+                        Spacer()
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 10)
+                    Divider().padding(.horizontal, 20)
+                }
+            }
+            .redacted(reason: .placeholder)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
     }
 
     private var shareText: String {

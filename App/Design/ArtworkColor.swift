@@ -8,9 +8,30 @@ import PlasmaKit
 enum ArtworkColor {
     @MainActor private static var cache: [URL: String] = [:]
 
+    /// The colour at once, from a picture already on screen (the tile that was
+    /// tapped), so a page can open in its colour instead of turning into it.
+    @MainActor
+    static func cachedHex(for artwork: Artwork?) -> String? {
+        if let given = artwork?.bgColor, given.trimmingCharacters(in: CharacterSet(charactersIn: "#")).count == 6 {
+            return given
+        }
+        guard let artwork, let key = artwork.imageURL(size: 60) else { return nil }
+        if let hit = cache[key] { return hit }
+        for size in [360, 480, 540, 600, 900, 240, 120] {
+            if let url = artwork.imageURL(size: size),
+               let image = ArtworkLoader.shared.cached(url)?.cgImage,
+               let hex = dominant(of: image) {
+                cache[key] = hex
+                return hex
+            }
+        }
+        return nil
+    }
+
     /// A `RRGGBB` string for the most prominent colour in the image.
     @MainActor
     static func hex(for artwork: Artwork?) async -> String? {
+        if let hit = cachedHex(for: artwork) { return hit }
         if let given = artwork?.bgColor, given.trimmingCharacters(in: CharacterSet(charactersIn: "#")).count == 6 {
             return given
         }
