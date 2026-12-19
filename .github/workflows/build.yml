@@ -5,9 +5,16 @@ name: Build
 # than on every branch push. (Public repositories get free minutes.)
 on:
   push:
-    branches: [main]
+    branches: [main, plasma-main]
   pull_request:
   workflow_dispatch:
+  # Publishing a release builds the app and attaches the .ipa to it, which is
+  # what the in-app updater looks for.
+  release:
+    types: [published]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -54,3 +61,9 @@ jobs:
         with:
           name: Plasma-unsigned-ipa
           path: Plasma-unsigned.ipa
+
+      - name: Attach the .ipa to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" Plasma-unsigned.ipa --clobber

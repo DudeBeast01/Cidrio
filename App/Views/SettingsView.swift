@@ -76,6 +76,8 @@ struct SettingsView: View {
                     Text("Album art is kept on this phone so it loads faster. Clearing it only means it downloads again.")
                 }
 
+                UpdateSection(settings: settings)
+
                 Section("About") {
                     NavigationLink {
                         ChangelogView()

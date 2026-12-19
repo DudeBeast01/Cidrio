@@ -38,6 +38,7 @@ enum Changelog {
                 "A sleep timer, Share Song and Keep Screen On, in the player and Settings",
                 "Play Next and Play Later confirm with a banner, and queue whole albums and playlists on Cider 4.1 and later",
                 "Recent searches under the Search field",
+                "Updates: Plasma checks GitHub for a newer release and hands it to AltStore or SideStore, from Settings",
                 "Song Info, Go to Album and Go to Artist in the player menu",
                 "The Now Playing card on the Lock Screen and a Home Screen widget in small and medium sizes",
                 "Themes: Christmas (limited time), Beach and 2099",

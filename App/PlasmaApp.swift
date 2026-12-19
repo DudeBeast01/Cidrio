@@ -18,6 +18,12 @@ struct PlasmaApp: App {
                 .task {
                     NowPlayingCoordinator.shared.attach(player)
                     if AppSettings.shared.autoReconnect { player.autoConnect(using: devices) }
+                    if AppSettings.shared.autoUpdateCheck {
+                        await UpdateChecker.shared.checkIfDue()
+                        if let release = UpdateChecker.shared.available {
+                            player.showToast("Plasma \(release.version) is available")
+                        }
+                    }
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {

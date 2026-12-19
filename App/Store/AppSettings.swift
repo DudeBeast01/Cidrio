@@ -21,6 +21,8 @@ final class AppSettings {
         didSet { UserDefaults.standard.set(lyricsSize.rawValue, forKey: "settings.lyricsSize") }
     }
     /// Stops the screen dimming while the full player is open.
+    /// Looks for a newer Plasma release when the app opens.
+    var autoUpdateCheck: Bool { didSet { save(autoUpdateCheck, "settings.autoUpdateCheck") } }
     var keepScreenAwake: Bool { didSet { save(keepScreenAwake, "settings.keepAwake") } }
     var hasOnboarded: Bool { didSet { save(hasOnboarded, "settings.hasOnboarded") } }
 
@@ -39,6 +41,7 @@ final class AppSettings {
         showQualityBadge = d.object(forKey: "settings.qualityBadge") as? Bool ?? true
         lockScreenControls = d.object(forKey: "settings.lockScreen") as? Bool ?? true
         lyricsSize = LyricsSize(rawValue: d.string(forKey: "settings.lyricsSize") ?? "") ?? .standard
+        autoUpdateCheck = d.object(forKey: "settings.autoUpdateCheck") as? Bool ?? true
         keepScreenAwake = d.object(forKey: "settings.keepAwake") as? Bool ?? false
         hasOnboarded = d.bool(forKey: "settings.hasOnboarded")
         theme = AppTheme(rawValue: d.string(forKey: "settings.theme") ?? "") ?? .plasma
