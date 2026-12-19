@@ -339,19 +339,24 @@ struct ResourceDetailView: View {
                 Divider().padding(.horizontal, 20)
                 ForEach(0..<8, id: \.self) { _ in
                     HStack(spacing: 14) {
-                        Text("00").frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Song title goes here").font(.system(size: 18))
-                            Text("Artist name").font(.system(size: 15))
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(.primary.opacity(0.12))
+                            .frame(width: 20, height: 14)
+                        VStack(alignment: .leading, spacing: 6) {
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(.primary.opacity(0.14))
+                                .frame(width: 170, height: 14)
+                            RoundedRectangle(cornerRadius: 4)
+                                .fill(.primary.opacity(0.09))
+                                .frame(width: 100, height: 11)
                         }
                         Spacer()
                     }
                     .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
+                    .padding(.vertical, 14)
                     Divider().padding(.horizontal, 20)
                 }
             }
-            .redacted(reason: .placeholder)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }

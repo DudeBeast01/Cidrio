@@ -293,6 +293,8 @@ final class PlayerStore {
         guard let music, warmedKey != device?.id else { return }
         warmedKey = device?.id
         Task.detached(priority: .utility) {
+            // Let the first screen and the playback state go first.
+            try? await Task.sleep(for: .seconds(3))
             await music.prewarm { shelves in
                 let artworks = shelves.flatMap { $0.items.prefix(10).map { $0.attributes?.artwork } }
                 Task { @MainActor in ArtworkLoader.shared.prefetch(artworks, pixelSize: 480) }

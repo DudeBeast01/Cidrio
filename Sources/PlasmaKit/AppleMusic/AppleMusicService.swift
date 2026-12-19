@@ -290,41 +290,33 @@ public actor AppleMusicService {
     /// connecting, so they are saved and open at once. `onShelves` gets the
     /// Home and New shelves as soon as they arrive (for artwork).
     public func prewarm(onShelves: @escaping @Sendable ([Shelf]) -> Void) async {
+        // One request at a time (two for Home): Cider passes these on to Apple
+        // in turn, and a flood of them would make the screen you open next
+        // wait in line behind them.
         _ = await storefront()
-        async let home = homeShelves()
-        async let new = newShelves()
-        async let radio = radioStations()
-        async let library: Void = warmLibrary()
-
-        let homeResult = await home
+        let homeResult = await homeShelves()
         onShelves(homeResult)
-        await warmDetails(of: homeResult)
-        let newResult = await new
+        guard !Task.isCancelled else { return }
+        let newResult = await newShelves()
         onShelves(newResult)
-        await warmDetails(of: newResult)
-        _ = await radio
-        await library
-    }
-
-    private func warmLibrary() async {
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { _ = await self.pins() }
-            group.addTask { _ = try? await self.page(path: Self.recentlyAddedPath, fresh: true) }
-            for section in LibrarySection.allCases {
-                group.addTask { _ = try? await self.page(path: section.path, fresh: true) }
-            }
+        guard !Task.isCancelled else { return }
+        _ = await radioStations()
+        _ = await pins()
+        for path in [Self.recentlyAddedPath] + LibrarySection.allCases.map(\.path) {
+            guard !Task.isCancelled else { return }
+            _ = try? await page(path: path, fresh: true)
         }
+        await warmDetails(of: homeResult + newResult)
     }
 
-    /// Track lists for the first few albums and playlists of each shelf.
+    /// Track lists for the first few albums and playlists, one after another.
     private func warmDetails(of shelves: [Shelf]) async {
-        let targets = shelves.prefix(3).flatMap { shelf in
-            shelf.items.prefix(4).filter { $0.kind == .album || $0.kind == .playlist }
+        let targets = shelves.prefix(2).flatMap { shelf in
+            shelf.items.prefix(3).filter { $0.kind == .album || $0.kind == .playlist }
         }
-        await withTaskGroup(of: Void.self) { group in
-            for item in targets.prefix(12) where item.tracks?.isEmpty != false {
-                group.addTask { _ = try? await self.children(of: item) }
-            }
+        for item in targets.prefix(4) where item.tracks?.isEmpty != false {
+            guard !Task.isCancelled else { return }
+            _ = try? await children(of: item)
         }
     }
 
