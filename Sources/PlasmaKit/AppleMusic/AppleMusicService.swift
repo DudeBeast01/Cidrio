@@ -249,7 +249,10 @@ public actor AppleMusicService {
     public func href(for resource: AMResource) async -> String? {
         // A pin's own link points at the pin, not at what it pins, so library
         // items are always addressed by their type and id.
-        if let href = resource.href, !href.isEmpty, !href.contains("/pins") { return href }
+        if let href = resource.href, !href.isEmpty, !href.contains("/pins") {
+            // Apple's links can end in "?l=en-GB"; "/tracks" has to go before that.
+            return String(href.prefix { $0 != "?" })
+        }
         guard let type = resource.type else { return nil }
         if type.hasPrefix("library-") {
             return "/v1/me/library/\(type.dropFirst("library-".count))/\(resource.id)"
