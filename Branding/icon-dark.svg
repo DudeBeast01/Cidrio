@@ -3,7 +3,7 @@
     <stop offset="0" stop-color="#0B1530"/><stop offset="1" stop-color="#03060E"/></linearGradient>
     <filter id="halodark" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="70"/></filter></defs>
   <rect width="1024" height="1024" fill="url(#bgdark)"/>
-  <circle cx="510" cy="548" r="300" fill="#0A84FF" opacity="0.55" filter="url(#halodark)"/>
+  <circle cx="506" cy="512" r="300" fill="#0A84FF" opacity="0.55" filter="url(#halodark)"/>
   <defs>
     <linearGradient id="ringdark" x1="0.1" y1="0" x2="0.9" y2="1">
       <stop offset="0" stop-color="#9AD3FF"/><stop offset="0.5" stop-color="#3A93FF"/><stop offset="1" stop-color="#1459E0"/>
@@ -17,13 +17,13 @@
     <filter id="blurdark" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
     <filter id="dropdark" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
   </defs>
-  <path d="M 652.8 405.2 A 232 232 0 1 0 652.8 690.8" fill="none" stroke="#000" stroke-opacity="0.28" stroke-width="118" stroke-linecap="round" transform="translate(0 18)" filter="url(#dropdark)"/>
-  <path d="M 652.8 405.2 A 232 232 0 1 0 652.8 690.8" fill="none" stroke="url(#ringdark)" stroke-width="118" stroke-linecap="round"/>
-  <path d="M 259.7 450.0 A 232 232 0 0 1 530.0 323.9" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="26" stroke-linecap="round" transform="translate(0 0)" filter="url(#blurdark)"/>
-  <circle cx="742" cy="548" r="58" fill="url(#bigdark)"/>
-  <ellipse cx="724" cy="526" rx="22" ry="14" fill="#fff" opacity="0.6" transform="rotate(-30 724 526)"/>
-  <circle cx="842" cy="436" r="30" fill="url(#smdark)"/>
-  <circle cx="834" cy="426" r="9" fill="#fff" opacity="0.55"/>
-  <circle cx="900" cy="340" r="17" fill="url(#smdark)" opacity="0.9"/>
+  <path d="M 648.8 369.2 A 232 232 0 1 0 648.8 654.8" fill="none" stroke="#000" stroke-opacity="0.28" stroke-width="118" stroke-linecap="round" transform="translate(0 18)" filter="url(#dropdark)"/>
+  <path d="M 648.8 369.2 A 232 232 0 1 0 648.8 654.8" fill="none" stroke="url(#ringdark)" stroke-width="118" stroke-linecap="round"/>
+  <path d="M 255.7 414.0 A 232 232 0 0 1 526.0 287.9" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="26" stroke-linecap="round" transform="translate(0 0)" filter="url(#blurdark)"/>
+  <circle cx="738" cy="512" r="58" fill="url(#bigdark)"/>
+  <ellipse cx="720" cy="490" rx="22" ry="14" fill="#fff" opacity="0.6" transform="rotate(-30 720 490)"/>
+  <circle cx="838" cy="400" r="30" fill="url(#smdark)"/>
+  <circle cx="830" cy="390" r="9" fill="#fff" opacity="0.55"/>
+  <circle cx="896" cy="304" r="17" fill="url(#smdark)" opacity="0.9"/>
 
 </svg>

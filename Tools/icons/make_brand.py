@@ -42,7 +42,9 @@ PALETTES = {
 }
 
 # Geometry of the mark on a 1024 canvas.
-CX, CY, R, W = 470, 548, 232, 118
+CX, CY, R, W = 466, 512, 232, 118
+# Visual centre of the mark: the ring plus the bubbles, so the logo sits centred.
+VBX, VBY = CX + 100 - 420, CY - 320
 GAP = 38  # degrees either side of the opening, which faces right
 
 
@@ -78,11 +80,11 @@ def mark(p, uid, shadow=True):
   {f'<path d="{arc}" fill="none" stroke="#000" stroke-opacity="0.28" stroke-width="{W}" stroke-linecap="round" transform="translate(0 18)" filter="url(#drop{uid})"/>' if shadow else ''}
   <path d="{arc}" fill="none" stroke="url(#ring{uid})" stroke-width="{W}" stroke-linecap="round"/>
   <path d="{shine}" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="{W * 0.22:.0f}" stroke-linecap="round" transform="translate(0 0)" filter="url(#blur{uid})"/>
-  <circle cx="742" cy="{CY}" r="58" fill="url(#big{uid})"/>
-  <ellipse cx="724" cy="{CY - 22}" rx="22" ry="14" fill="#fff" opacity="0.6" transform="rotate(-30 724 {CY - 22})"/>
-  <circle cx="842" cy="{CY - 112}" r="30" fill="url(#sm{uid})"/>
-  <circle cx="834" cy="{CY - 122}" r="9" fill="#fff" opacity="0.55"/>
-  <circle cx="900" cy="{CY - 208}" r="17" fill="url(#sm{uid})" opacity="0.9"/>
+  <circle cx="{CX + 272}" cy="{CY}" r="58" fill="url(#big{uid})"/>
+  <ellipse cx="{CX + 254}" cy="{CY - 22}" rx="22" ry="14" fill="#fff" opacity="0.6" transform="rotate(-30 {CX + 254} {CY - 22})"/>
+  <circle cx="{CX + 372}" cy="{CY - 112}" r="30" fill="url(#sm{uid})"/>
+  <circle cx="{CX + 364}" cy="{CY - 122}" r="9" fill="#fff" opacity="0.55"/>
+  <circle cx="{CX + 430}" cy="{CY - 208}" r="17" fill="url(#sm{uid})" opacity="0.9"/>
 """
 
 
@@ -116,13 +118,13 @@ def icon_svg(name):
 def logo_svg():
     """The mark alone on a transparent background, for docs and the website."""
     p = PALETTES["light"]
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="150 220 840 640" width="840" height="640">{mark(p, "logo", shadow=False)}\n</svg>\n'
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{VBX} {VBY} 840 640" width="840" height="640">{mark(p, "logo", shadow=False)}\n</svg>\n'
 
 
 def banner_html(width, height, big):
     """Banner or social preview. `big` is the 1280x640 layout."""
     p = PALETTES["dark"]
-    mark_svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="150 220 840 640">{mark(p, "b", shadow=False)}</svg>'
+    mark_svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{VBX} {VBY} 840 640">{mark(p, "b", shadow=False)}</svg>'
     size = 440 if big else 230
     title = 150 if big else 88
     tag = 44 if big else 30
