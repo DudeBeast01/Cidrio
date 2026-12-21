@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-import PlasmaKit
+import CidrioKit
 
 /// Works out a page colour from the artwork itself. Apple only sends a
 /// ready-made background colour for catalogue items; library items come

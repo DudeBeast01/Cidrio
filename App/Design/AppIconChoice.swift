@@ -1,12 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// The home screen icons Plasma can wear. `plasma` is the standard one from
+/// The home screen icons Cidrio can wear. `cidrio` is the standard one from
 /// the asset catalogue; the rest are alternate icon sets named
 /// `AppIcon-<Name>` and listed in `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`
 /// in `project.yml`. The pictures are drawn by `Tools/icons/make_icons.py`.
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    case plasma
+    case cidrio
     case christmas
     case beach
     case future
@@ -17,7 +17,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .plasma: "Plasma"
+        case .cidrio: "Cidrio"
         case .christmas: "Christmas"
         case .beach: "Beach"
         case .future: "2099"
@@ -28,7 +28,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
     /// What `UIApplication.setAlternateIconName` takes. `nil` is the standard icon.
     var alternateName: String? {
-        self == .plasma ? nil : "AppIcon-\(rawValue.capitalized)"
+        self == .cidrio ? nil : "AppIcon-\(rawValue.capitalized)"
     }
 
     /// The small picture shown in Settings.
@@ -36,7 +36,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
     static func current() -> AppIconChoice {
         let name = UIApplication.shared.alternateIconName
-        return allCases.first { $0.alternateName == name } ?? .plasma
+        return allCases.first { $0.alternateName == name } ?? .cidrio
     }
 }
 

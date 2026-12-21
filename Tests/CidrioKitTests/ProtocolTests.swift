@@ -1,5 +1,5 @@
 import XCTest
-@testable import PlasmaKit
+@testable import CidrioKit
 
 final class SocketCodecTests: XCTestCase {
     func testOpenPacket() {
@@ -319,14 +319,14 @@ final class PairingTests: XCTestCase {
     private func raw(_ text: String) -> Data { Data(text.utf8) }
 
     func testRequestIsAPostToTheAuthEndpoint() {
-        let bytes = PairingRequest.http(host: "192.168.1.9", port: 10767, appName: "Plasma Remote", scopes: [.playback, .queue])
+        let bytes = PairingRequest.http(host: "192.168.1.9", port: 10767, appName: "Cidrio Remote", scopes: [.playback, .queue])
         let text = String(decoding: bytes, as: UTF8.self)
         XCTAssertTrue(text.hasPrefix("POST /api/v2/auth/request HTTP/1.1\r\n"))
         XCTAssertTrue(text.contains("Host: 192.168.1.9:10767\r\n"))
         let body = text.components(separatedBy: "\r\n\r\n").last ?? ""
         XCTAssertTrue(text.contains("Content-Length: \(body.utf8.count)\r\n"))
         let object = try? JSONSerialization.jsonObject(with: Data(body.utf8)) as? [String: Any]
-        XCTAssertEqual(object?["app_name"] as? String, "Plasma Remote")
+        XCTAssertEqual(object?["app_name"] as? String, "Cidrio Remote")
         XCTAssertEqual(object?["scopes"] as? [String], ["playback", "queue"])
     }
 
@@ -395,7 +395,7 @@ final class PairingTests: XCTestCase {
 final class ResponseCacheTests: XCTestCase {
     func testSavesInMemoryAndOnDisk() throws {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("plasma-cache-\(UUID().uuidString)")
+            .appendingPathComponent("cidrio-cache-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: directory) }
 
         let cache = ResponseCache(directory: directory)

@@ -1,5 +1,5 @@
 import SwiftUI
-import PlasmaKit
+import CidrioKit
 
 extension AMResource {
     /// Albums, playlists and artists open a detail screen; everything else plays.

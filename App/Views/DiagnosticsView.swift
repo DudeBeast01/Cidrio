@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-import PlasmaKit
+import CidrioKit
 
 /// Checks the link to Cider step by step, and gathers what's needed to work
 /// out why something isn't working.
@@ -164,7 +164,7 @@ struct DiagnosticsView: View {
     }
 
     private var report: String {
-        var lines = ["Plasma diagnostics", ""]
+        var lines = ["Cidrio diagnostics", ""]
         lines.append("App: \(appVersion)")
         lines.append("iOS: \(UIDevice.current.systemVersion) (\(UIDevice.current.model))")
         lines.append("Computer: \(player.device?.name ?? "none") at \(player.device?.address ?? "none")")

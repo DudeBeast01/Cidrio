@@ -1,5 +1,5 @@
 import SwiftUI
-import PlasmaKit
+import CidrioKit
 
 /// Cider's sound settings (crossfade, Automix, Dolby Atmos, Listening Mode)
 /// and the Smart Queue Optimizer, changed from the phone. Needs Cider 4.1 and
@@ -29,7 +29,7 @@ struct AudioSettingsView: View {
                     Text(message)
                     Button("Try Again") { Task { await load() } }
                 } footer: {
-                    Text("This needs Cider 4.1 or newer. If you paired Plasma before audio controls existed, remove the computer on the Devices screen and pair again so Cider asks for that permission.")
+                    Text("This needs Cider 4.1 or newer. If you paired Cidrio before audio controls existed, remove the computer on the Devices screen and pair again so Cider asks for that permission.")
                 }
             case .ready:
                 content

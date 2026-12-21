@@ -1,5 +1,5 @@
 import SwiftUI
-import PlasmaKit
+import CidrioKit
 
 /// Lyrics the way Apple Music shows them: big bold lines, the current one lit
 /// word by word, the rest blurred by distance, instrumental gaps as dots, and

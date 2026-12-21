@@ -22,9 +22,9 @@ enum Changelog {
     static let entries: [ChangelogEntry] = [
         ChangelogEntry(
             version: "1.0.0",
-            title: "Hello, Plasma",
+            title: "Hello, Cidrio",
             authors: ["DudeBeast01", "Claude"],
-            note: "Plasma 1.0.0 is the first public release: a remote for Cider that looks and feels like Apple Music. It is an independent app and isn't affiliated with Apple or Cider.",
+            note: "Cidrio 1.0.0 is the first public release: a remote for Cider that looks and feels like Apple Music. It is an independent app and isn't affiliated with Apple or Cider.",
             added: [
                 "Play, pause, skip, seek, volume and the queue for Cider on your computer",
                 "Connect by finding Cider on your network, scanning a QR code or typing an address",
@@ -38,12 +38,12 @@ enum Changelog {
                 "A sleep timer, Share Song and Keep Screen On, in the player and Settings",
                 "Play Next and Play Later confirm with a banner, and queue whole albums and playlists on Cider 4.1 and later",
                 "Recent searches under the Search field",
-                "Updates: Plasma checks GitHub for a newer release and hands it to AltStore or SideStore, from Settings",
+                "Updates: Cidrio checks GitHub for a newer release and hands it to AltStore or SideStore, from Settings",
                 "Song Info, Go to Album and Go to Artist in the player menu",
                 "The Now Playing card on the Lock Screen and a Home Screen widget in small and medium sizes",
                 "Themes: Christmas (limited time), Beach and 2099",
                 "App icons: Christmas, Beach, 2099, Graphite and Sunset",
-                "A welcome tour the first time Plasma opens, which you can replay from Settings",
+                "A welcome tour the first time Cidrio opens, which you can replay from Settings",
             ],
             link: URL(string: repo + "/commits")
         ),
@@ -66,7 +66,7 @@ struct ChangelogView: View {
                     ForEach(older) { entry in
                         Button { selected = entry } label: {
                             HStack {
-                                Text("Plasma \(entry.version)")
+                                Text("Cidrio \(entry.version)")
                                 Spacer()
                                 Image(systemName: "chevron.forward")
                                     .foregroundStyle(.secondary)
@@ -100,7 +100,7 @@ struct ChangelogView: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 8)
-            Image("IconPreview-Plasma")
+            Image("IconPreview-Cidrio")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 60, height: 60)
@@ -172,7 +172,7 @@ private struct ChangelogDetail: View {
                 .padding()
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("Plasma v\(entry.version)")
+            .navigationTitle("Cidrio v\(entry.version)")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -1,4 +1,4 @@
-Plasma Remote
+Cidrio Remote
 Copyright 2026 DudeBeast01 and contributors
 
 Licensed under the Apache License, Version 2.0 (see LICENSE).
@@ -6,7 +6,7 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 Third-party notes
 -----------------
 * Cider, Apple Music, Apple, iPhone, Liquid Glass and SF Symbols are trademarks
-  or property of their respective owners. Plasma Remote is not affiliated with or
+  or property of their respective owners. Cidrio Remote is not affiliated with or
   endorsed by them. It uses only Cider's local API behaviour as publicly
   documented; it contains no Cider, Cider Remote or Squirkle Connect source
   code or assets.
@@ -15,10 +15,9 @@ Third-party notes
   wordmark or other assets.
 * SF Symbols are referenced by name at runtime and are not redistributed. Apple's
   licence permits their use inside apps for Apple platforms but not in app icons
-  or logos; Plasma Remote's icon (Branding/) is original artwork.
+  or logos; Cidrio Remote's icon (Branding/) is original artwork.
 * Tools/mock-cider depends on socket.io (MIT) and ws (MIT), installed from npm and
   used only for development.
-* "Plasma" is also the name of KDE's desktop environment, and "KDE" and "Plasma"
-  are trademarks of KDE e.V. Plasma Remote is unrelated to it. The name has not
-  been trademark-searched, so check for conflicts before publishing under it
-  (the App Store in particular).
+* The name "Cidrio" has not been trademark-searched. A web search found no app or
+  company with that exact name, but check the App Store and your country's
+  trademark register before publishing under it.

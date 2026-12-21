@@ -6,7 +6,7 @@ enum SharedConfig {
     /// The App Group the app and its widgets share. Sideloading tools that
     /// re-sign the app usually rewrite this for you; if they don't, the
     /// widget simply shows "Nothing Playing".
-    static let appGroup = "group.io.github.dudebeast01.plasma"
+    static let appGroup = "group.io.github.dudebeast01.cidrio"
 }
 
 /// What the Home Screen widget shows.

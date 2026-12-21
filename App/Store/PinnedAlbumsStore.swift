@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import PlasmaKit
+import CidrioKit
 
 /// A pinned album, saved as a small snapshot of the resource so the pinned
 /// shelf can draw without reloading the library.
@@ -47,15 +47,15 @@ struct PinnedAlbum: Codable, Identifiable, Hashable {
 @Observable
 @MainActor
 final class PinnedAlbumsStore {
-    private static let key = "plasma.pinnedAlbums"
+    private static let key = "cidrio.pinnedAlbums"
 
-    /// Pinned in Plasma, on this phone.
+    /// Pinned in Cidrio, on this phone.
     private(set) var local: [PinnedAlbum]
     /// Pinned in Apple Music itself, in Apple's order (read-only here).
     private(set) var remote: [PinnedAlbum] = []
     @ObservationIgnored private var remoteIDs = Set<String>()
 
-    /// What the Library shows: Apple Music's pins first, then Plasma's own.
+    /// What the Library shows: Apple Music's pins first, then Cidrio's own.
     var albums: [PinnedAlbum] {
         remote + local.filter { !remoteIDs.contains($0.id) }
     }

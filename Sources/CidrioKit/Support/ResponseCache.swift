@@ -12,12 +12,12 @@ public final class ResponseCache: @unchecked Sendable {
     /// The app's shared cache, in the system Caches folder.
     public static let shared = ResponseCache(directory:
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("PlasmaAPI", isDirectory: true))
+            .appendingPathComponent("CidrioAPI", isDirectory: true))
 
     private let directory: URL?
     private let lock = NSLock()
     private var memory: [String: Entry] = [:]
-    private let writer = DispatchQueue(label: "plasma.response-cache", qos: .utility)
+    private let writer = DispatchQueue(label: "cidrio.response-cache", qos: .utility)
 
     public init(directory: URL?) {
         self.directory = directory

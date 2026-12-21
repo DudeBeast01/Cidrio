@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct PlasmaApp: App {
+struct CidrioApp: App {
     @State private var player = PlayerStore()
     @State private var devices = DeviceStore()
     @State private var pinnedAlbums = PinnedAlbumsStore()
@@ -21,7 +21,7 @@ struct PlasmaApp: App {
                     if AppSettings.shared.autoUpdateCheck {
                         await UpdateChecker.shared.checkIfDue()
                         if let release = UpdateChecker.shared.available {
-                            player.showToast("Plasma \(release.version) is available")
+                            player.showToast("Cidrio \(release.version) is available")
                         }
                     }
                 }

@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import PlasmaKit
+import CidrioKit
 
 /// A list that loads one page at a time as the user scrolls toward the end.
 ///

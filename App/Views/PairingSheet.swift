@@ -1,5 +1,5 @@
 import SwiftUI
-import PlasmaKit
+import CidrioKit
 
 /// Asks the Cider on a found computer for access. Cider shows an Allow / Deny
 /// dialog on that computer; this sheet waits for the answer and, if it is
@@ -31,10 +31,10 @@ struct PairingSheet: View {
 
                 switch phase {
                 case .waiting:
-                    Text("Allow Plasma on your computer")
+                    Text("Allow Cidrio on your computer")
                         .font(.title2.bold())
                         .multilineTextAlignment(.center)
-                    Text("Cider on \(found.host) is showing a request. Choose Allow there and Plasma will connect.")
+                    Text("Cider on \(found.host) is showing a request. Choose Allow there and Cidrio will connect.")
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                     ProgressView()
@@ -88,7 +88,7 @@ struct PairingSheet: View {
         case .timedOut:
             phase = .failed("Nobody answered the request on the computer in time.")
         case .tryLater(let seconds):
-            var message = "Cider is already showing a request, or wants Plasma to wait before asking again."
+            var message = "Cider is already showing a request, or wants Cidrio to wait before asking again."
             if let seconds { message += " Try again in about \(seconds) seconds." }
             phase = .failed(message)
         case .failed(let message):

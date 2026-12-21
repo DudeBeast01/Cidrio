@@ -1,13 +1,13 @@
 import Foundation
 import Security
-import PlasmaKit
+import CidrioKit
 
 /// Saved computers live in UserDefaults; their access tokens live in the
 /// Keychain.
 enum DeviceVault {
-    private static let devicesKey = "plasma.devices"
-    private static let activeKey = "plasma.activeDevice"
-    private static let keychainService = "plasma.token"
+    private static let devicesKey = "cidrio.devices"
+    private static let activeKey = "cidrio.activeDevice"
+    private static let keychainService = "cidrio.token"
 
     static func loadDevices() -> [CiderEndpoint] {
         guard let data = UserDefaults.standard.data(forKey: devicesKey) else { return [] }

@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-import PlasmaKit
+import CidrioKit
 
 extension Color {
     /// `RRGGBB`, with or without a leading `#`.

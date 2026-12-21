@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-import PlasmaKit
+import CidrioKit
 
 /// Fetches album art straight from Apple's image servers on the phone (the
 /// artwork links already point there, so Cider is not involved) and keeps it

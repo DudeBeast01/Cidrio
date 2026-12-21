@@ -38,7 +38,7 @@ struct ThemeScene: View {
             Canvas { ctx, size in
                 var c = ctx
                 switch theme {
-                case .plasma: break
+                case .cidrio: break
                 case .christmas: ThemeScene.drawChristmas(&c, size)
                 case .beach: ThemeScene.drawBeach(&c, size)
                 case .future: ThemeScene.drawFuture(&c, size)
@@ -51,7 +51,7 @@ struct ThemeScene: View {
 
     static func sky(_ theme: AppTheme) -> [Color] {
         switch theme {
-        case .plasma: [Color(hex: "0A84FF"), Color(hex: "5E5CE6")]
+        case .cidrio: [Color(hex: "0A84FF"), Color(hex: "5E5CE6")]
         case .christmas: [Color(hex: "0A1A2E"), Color(hex: "123B3A"), Color(hex: "1B5546")]
         case .beach: [Color(hex: "BFEFFF"), Color(hex: "FFF3D6"), Color(hex: "7FD6DE")]
         case .future: [Color(hex: "07021A"), Color(hex: "1A0845"), Color(hex: "5A116B")]
@@ -326,7 +326,7 @@ struct ThemeParticles: View {
                     let t = reduceMotion ? 0 : CGFloat(timeline.date.timeIntervalSinceReferenceDate)
                     let w = size.width, h = size.height
                     switch theme {
-                    case .plasma:
+                    case .cidrio:
                         break
                     case .christmas:
                         for i in 0..<60 {
@@ -367,13 +367,13 @@ struct ThemeParticles: View {
 
 // MARK: - On the screens
 
-/// The active theme behind a screen. Plasma leaves the normal background.
+/// The active theme behind a screen. Cidrio leaves the normal background.
 struct ThemeBackdrop: View {
     @Bindable private var settings = AppSettings.shared
 
     var body: some View {
         let theme = settings.activeTheme
-        if theme == .plasma {
+        if theme == .cidrio {
             Color.clear
         } else {
             ThemeScene(theme: theme)

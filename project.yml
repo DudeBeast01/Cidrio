@@ -1,6 +1,6 @@
-# XcodeGen spec. `xcodegen generate` produces PlasmaRemote.xcodeproj, so no
+# XcodeGen spec. `xcodegen generate` produces CidrioRemote.xcodeproj, so no
 # .xcodeproj needs to live in git.
-name: PlasmaRemote
+name: CidrioRemote
 options:
   bundleIdPrefix: io.github.dudebeast01
   deploymentTarget:
@@ -12,28 +12,28 @@ settings:
     MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
 packages:
-  PlasmaKit:
+  CidrioKit:
     path: .
 targets:
-  Plasma:
+  Cidrio:
     type: application
     platform: iOS
     sources:
       - path: App
       - path: Shared
     dependencies:
-      - package: PlasmaKit
-        product: PlasmaKit
-      - target: PlasmaWidgets
+      - package: CidrioKit
+        product: CidrioKit
+      - target: CidrioWidgets
     entitlements:
-      path: Config/Plasma.entitlements
+      path: Config/Cidrio.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.io.github.dudebeast01.plasma
+          - group.io.github.dudebeast01.cidrio
     info:
       path: Config/Info.plist
       properties:
-        CFBundleDisplayName: Plasma
+        CFBundleDisplayName: Cidrio
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -42,21 +42,21 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         ITSAppUsesNonExemptEncryption: false
-        NSLocalNetworkUsageDescription: Plasma looks for Cider on your Wi-Fi so it can control playback on your computer.
-        NSCameraUsageDescription: Plasma scans the QR code Cider shows when pairing.
+        NSLocalNetworkUsageDescription: Cidrio looks for Cider on your Wi-Fi so it can control playback on your computer.
+        NSCameraUsageDescription: Cidrio scans the QR code Cider shows when pairing.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         UIBackgroundModes:
           - audio
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.dudebeast01.plasma
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dudebeast01.cidrio
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-Christmas AppIcon-Beach AppIcon-Future AppIcon-Graphite AppIcon-Sunset"
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: NO
-  PlasmaWidgets:
+  CidrioWidgets:
     type: app-extension
     platform: iOS
     sources:
@@ -65,16 +65,16 @@ targets:
     info:
       path: Config/WidgetsInfo.plist
       properties:
-        CFBundleDisplayName: Plasma
+        CFBundleDisplayName: Cidrio
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
-      path: Config/PlasmaWidgets.entitlements
+      path: Config/CidrioWidgets.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.io.github.dudebeast01.plasma
+          - group.io.github.dudebeast01.cidrio
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.dudebeast01.plasma.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.dudebeast01.cidrio.widgets
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO

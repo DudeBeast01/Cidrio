@@ -2,14 +2,14 @@ import AVFoundation
 import MediaPlayer
 import UIKit
 import WidgetKit
-import PlasmaKit
+import CidrioKit
 
 /// Puts what Cider is playing on the phone's Lock Screen and in the Home
 /// Screen widget.
 ///
 /// Cider plays on the computer, so the phone has no audio of its own, and iOS
-/// would suspend Plasma as soon as it left the screen. To stay alive (and to
-/// own the Lock Screen's Now Playing card) Plasma plays a silent track while
+/// would suspend Cidrio as soon as it left the screen. To stay alive (and to
+/// own the Lock Screen's Now Playing card) Cidrio plays a silent track while
 /// something is playing. Both pieces can be switched off in Settings.
 @MainActor
 final class NowPlayingCoordinator {
@@ -134,7 +134,7 @@ final class NowPlayingCoordinator {
             }
             silence?.play()
         } catch {
-            // Without it the card still works while Plasma is open.
+            // Without it the card still works while Cidrio is open.
         }
     }
 

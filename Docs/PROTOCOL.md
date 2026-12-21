@@ -1,6 +1,6 @@
 # Cider protocol notes
 
-What Plasma Remote relies on, and how sure we are. "Verified" means checked against
+What Cidrio Remote relies on, and how sure we are. "Verified" means checked against
 the real library or multiple independent public sources; "assumed" means it
 should be confirmed against a real Cider.
 
@@ -59,7 +59,7 @@ requested 25 at a time, which is the API's maximum for that endpoint. The app ke
 asking while the end of the list is on screen and stops when `next` is missing.
 Verified against the mock server only.
 
-**Lyrics TTML.** Plasma Remote reads the shape Apple documents for syllable-timed lyrics:
+**Lyrics TTML.** Cidrio Remote reads the shape Apple documents for syllable-timed lyrics:
 `<p begin end ttm:agent>` per line, `<span begin end>` per syllable (spans with no
 space between them are one word), `ttm:role="x-bg"` for background vocals, and
 `x-translation` / `x-roman` spans skipped. The second distinct `ttm:agent` is shown on
@@ -70,12 +70,12 @@ TTML in that shape, not against a real response.
 ## Pairing: requesting access
 
 Nearby computers that answer with 401/403 are paired the way Remote for Cider does it:
-Plasma sends `POST /api/v2/auth/request` with `{"app_name": "Plasma Remote", "scopes": [...]}`,
+Cidrio sends `POST /api/v2/auth/request` with `{"app_name": "Cidrio Remote", "scopes": [...]}`,
 Cider shows an Allow / Deny dialog on the computer, and the request stays open (up to
 two minutes) until someone answers. Allow returns `{"data": {"token", "scopes"}}`; the
 token is kept in the Keychain and sent as `apptoken`. Deny and timeout come back as
 `AUTH_REQUEST_DENIED` and `AUTH_REQUEST_TIMEOUT`; 409 or 429 (with `Retry-After`) means a
-dialog is already open or Plasma must wait. Plasma asks for `playback`, `queue`, `library`,
+dialog is already open or Cidrio must wait. Cidrio asks for `playback`, `queue`, `library`,
 `audio` (crossfade, Automix, Atmos) and `account`. Tokens made before `audio` was added
 need pairing again before the Audio screen works.
 
@@ -91,8 +91,8 @@ which case a port-forwarding helper on 10768 is needed (the scanner already trie
 
 ## Pairing: what is NOT known
 
-- The payload inside Cider's pairing QR code isn't publicly documented. Plasma Remote's
+- The payload inside Cider's pairing QR code isn't publicly documented. Cidrio Remote's
   `PairingPayloadParser` accepts JSON, URLs and `host[:port]` and rejects
   anything else.
 - Whether Cider offers an in-app "Allow this device" request flow, and its
-  endpoint, wasn't found. Plasma Remote uses a manually created token instead.
+  endpoint, wasn't found. Cidrio Remote uses a manually created token instead.

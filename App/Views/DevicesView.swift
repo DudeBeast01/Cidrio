@@ -1,6 +1,6 @@
 import SwiftUI
 import VisionKit
-import PlasmaKit
+import CidrioKit
 
 /// Your computers: tap one to connect, swipe to edit or delete, and use the
 /// plus to add another by finding it on the network, scanning a QR code or
@@ -217,7 +217,7 @@ struct DevicesView: View {
     }
 }
 
-/// Computers Plasma can see on the network right now. Pick one to connect
+/// Computers Cidrio can see on the network right now. Pick one to connect
 /// (or to ask Cider for access).
 private struct NearbySheet: View {
     @Environment(DeviceStore.self) private var store

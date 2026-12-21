@@ -1,5 +1,5 @@
 import SwiftUI
-import PlasmaKit
+import CidrioKit
 
 struct SearchView: View {
     @Environment(PlayerStore.self) private var player

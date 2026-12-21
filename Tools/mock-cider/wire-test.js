@@ -1,4 +1,4 @@
-// Checks the exact frames Plasma's Swift Socket.IO client relies on against
+// Checks the exact frames Cidrio's Swift Socket.IO client relies on against
 // the real socket.io server library. Prints the frames it saw so they can be
 // used as fixtures.
 const assert = require('assert');

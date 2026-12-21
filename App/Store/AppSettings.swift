@@ -12,7 +12,7 @@ final class AppSettings {
     var autoReconnect: Bool { didSet { save(autoReconnect, "settings.autoReconnect") } }
     var showQualityBadge: Bool { didSet { save(showQualityBadge, "settings.qualityBadge") } }
     /// Plays a silent track while music plays so the Lock Screen card works
-    /// and Plasma isn't suspended in the background.
+    /// and Cidrio isn't suspended in the background.
     var lockScreenControls: Bool {
         didSet { save(lockScreenControls, "settings.lockScreen"); NowPlayingCoordinator.shared.refresh() }
     }
@@ -21,7 +21,7 @@ final class AppSettings {
         didSet { UserDefaults.standard.set(lyricsSize.rawValue, forKey: "settings.lyricsSize") }
     }
     /// Stops the screen dimming while the full player is open.
-    /// Looks for a newer Plasma release when the app opens.
+    /// Looks for a newer Cidrio release when the app opens.
     var autoUpdateCheck: Bool { didSet { save(autoUpdateCheck, "settings.autoUpdateCheck") } }
     var keepScreenAwake: Bool { didSet { save(keepScreenAwake, "settings.keepAwake") } }
     var hasOnboarded: Bool { didSet { save(hasOnboarded, "settings.hasOnboarded") } }
@@ -31,8 +31,8 @@ final class AppSettings {
         didSet { UserDefaults.standard.set(theme.rawValue, forKey: "settings.theme") }
     }
     /// The theme actually in use: a limited-time theme that has ended
-    /// quietly falls back to Plasma (the choice is kept for next year).
-    var activeTheme: AppTheme { theme.isAvailable() ? theme : .plasma }
+    /// quietly falls back to Cidrio (the choice is kept for next year).
+    var activeTheme: AppTheme { theme.isAvailable() ? theme : .cidrio }
 
     private init() {
         let d = UserDefaults.standard
@@ -44,7 +44,7 @@ final class AppSettings {
         autoUpdateCheck = d.object(forKey: "settings.autoUpdateCheck") as? Bool ?? true
         keepScreenAwake = d.object(forKey: "settings.keepAwake") as? Bool ?? false
         hasOnboarded = d.bool(forKey: "settings.hasOnboarded")
-        theme = AppTheme(rawValue: d.string(forKey: "settings.theme") ?? "") ?? .plasma
+        theme = AppTheme(rawValue: d.string(forKey: "settings.theme") ?? "") ?? .cidrio
     }
 
     private func save(_ value: Bool, _ key: String) {

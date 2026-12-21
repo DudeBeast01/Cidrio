@@ -1,6 +1,6 @@
 import AppIntents
 import Foundation
-import PlasmaKit
+import CidrioKit
 
 /// Controls the last-used computer without opening the app, so the actions
 /// work from Shortcuts, Spotlight and Siri.
@@ -8,7 +8,7 @@ enum RemoteError: Error, CustomLocalizedStringResourceConvertible {
     case noDevice
 
     var localizedStringResource: LocalizedStringResource {
-        "Set up a computer in Plasma first."
+        "Set up a computer in Cidrio first."
     }
 }
 
@@ -50,7 +50,7 @@ struct PreviousTrackIntent: AppIntent {
     }
 }
 
-struct PlasmaShortcuts: AppShortcutsProvider {
+struct CidrioShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: PlayPauseIntent(),

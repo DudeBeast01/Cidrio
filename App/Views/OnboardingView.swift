@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The tour shown the first time Plasma opens (and from Settings).
+/// The tour shown the first time Cidrio opens (and from Settings).
 struct OnboardingView: View {
     var onFinish: () -> Void
     @State private var page = 0
@@ -16,7 +16,7 @@ struct OnboardingView: View {
     private let pages: [Page] = [
         Page(
             icon: "waveform.circle.fill",
-            title: "Welcome to Plasma",
+            title: "Welcome to Cidrio",
             text: "A remote for Cider that looks and feels like Apple Music, right on your iPhone.",
             points: [
                 ("play.circle", "Control what's playing on your computer"),
@@ -27,7 +27,7 @@ struct OnboardingView: View {
         Page(
             icon: "desktopcomputer",
             title: "Connect in a Tap",
-            text: "Plasma finds Cider on your network. Tap it, then press Allow on your computer.",
+            text: "Cidrio finds Cider on your network. Tap it, then press Allow on your computer.",
             points: [
                 ("wifi", "Nearby computers appear automatically"),
                 ("lock.shield", "You approve every phone on the computer itself"),

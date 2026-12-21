@@ -38,7 +38,7 @@ struct AppRelease: Decodable, Equatable {
     }
 }
 
-/// Looks for a newer release of Plasma on GitHub. An iPhone app can't replace
+/// Looks for a newer release of Cidrio on GitHub. An iPhone app can't replace
 /// itself, so "updating" means fetching the new file and installing it the
 /// same way the app was installed.
 @Observable

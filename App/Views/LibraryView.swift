@@ -1,5 +1,5 @@
 import SwiftUI
-import PlasmaKit
+import CidrioKit
 
 /// Apple Music's Library tab: the category list, then Recently Added as a
 /// two-column grid that keeps loading as you scroll.

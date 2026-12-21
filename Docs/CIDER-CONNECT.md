@@ -1,6 +1,6 @@
 # Cider Connect: what is known
 
-Checked on 16 December 2026. Plasma has no Cider Connect code yet. This file records what
+Checked on 16 December 2026. Cidrio has no Cider Connect code yet. This file records what
 the public record says, so nothing in Stages 1 to 3 gets invented.
 
 Status words:
@@ -23,7 +23,7 @@ for people. It is not a description of the protocol.
 | Cider Connect asks Taproom to check the sign-in when a device connects: "Cider Taproom checks your sign-in when a device connects. It receives your sign-in token, and Cider Connect reads only the parts it needs." | Confirmed (UI text) | `link.disclosure.details.services.taproom` |
 | Sync is not available for Microsoft Store purchases yet, and a device can be told to "Sign in to Cider Taproom again to sync". | Confirmed (UI text) | `link.status.unsupported`, `link.status.signInAgain` |
 | An older Connect dashboard (August 2024) signed in with Kinde, then sent `Authorization: Bearer <token>` to `https://api.connect.cider.sh`. The endpoints in it cover linked accounts only: `GET /users/me/linked-accounts`, `GET /linkaccount?service=…`, `DELETE /users/me/linked-accounts/<service>`. | Confirmed for that code. May not apply to Cider 4. | `connect.cider.sh` repo, `pages/dashboard.vue`, `nuxt.config.ts` |
-| Whether Taproom lets a third-party app such as Plasma sign a user in: client registration, redirect address, scopes, token lifetime, refresh, logout | **Unknown** | nothing found |
+| Whether Taproom lets a third-party app such as Cidrio sign a user in: client registration, redirect address, scopes, token lifetime, refresh, logout | **Unknown** | nothing found |
 | Taproom sign-in endpoints, requests and responses | **Unknown** | the Taproom API pages need JavaScript and could not be read |
 
 ## 2. Devices and remote control (Stage 2)
@@ -47,9 +47,9 @@ for people. It is not a description of the protocol.
 | The queue: "up to 100 songs back and 400 ahead, as ids without titles or artwork". A remote queue can be moved and edited. | Confirmed (UI text) | `link.disclosure.details.playback.queue`, `link.remoteQueue.*` |
 | "Each update replaces the last, so no listening history is kept." | Confirmed (UI text) | `link.disclosure.details.playback.noHistory` |
 | Update format and rate, and whether seek and volume can be sent | **Unknown** | nothing found |
-| Whether browse data (Home, New, Radio, Library, Search, lyrics) can come through Cider Connect. Plasma gets it from the local API passthrough `/api/v1/amapi/run-v3`, and nothing above shows Cider Connect carrying it. | **Unknown** | nothing found |
+| Whether browse data (Home, New, Radio, Library, Search, lyrics) can come through Cider Connect. Cidrio gets it from the local API passthrough `/api/v1/amapi/run-v3`, and nothing above shows Cider Connect carrying it. | **Unknown** | nothing found |
 
-## 4. Facts about Plasma's other two methods
+## 4. Facts about Cidrio's other two methods
 
 - Cider calls QR and token pairing "Legacy pairing" and says: "This way of pairing is being
   retired in favour of Cider Connect." (`settings.connectivity.legacyPairing.desc`)
@@ -79,7 +79,7 @@ for people. It is not a description of the protocol.
 1. The text of the Taproom API pages that cover sign-in, copied from a browser.
 2. Confirmation from the Cider team that third-party apps may sign in through Taproom, and
    how an app is registered. The evidence above shows Cider's own tokens are checked for
-   purpose and tied to one PC, so copying a token out of Cider into Plasma is not a route.
+   purpose and tied to one PC, so copying a token out of Cider into Cidrio is not a route.
 
 ## Read for this file
 

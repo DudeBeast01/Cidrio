@@ -1,5 +1,5 @@
 import SwiftUI
-import PlasmaKit
+import CidrioKit
 
 struct HomeView: View {
     @Environment(PlayerStore.self) private var player

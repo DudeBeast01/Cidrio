@@ -13,7 +13,7 @@ permissions:
   contents: write
 
 env:
-  BUNDLE_ID: io.github.dudebeast01.plasma
+  BUNDLE_ID: io.github.dudebeast01.cidrio
 
 jobs:
   simulator:
@@ -24,7 +24,7 @@ jobs:
 
       - name: Check this branch has the demo mode
         run: |
-          if ! grep -q PlasmaSim project.yml; then
+          if ! grep -q CidrioSim project.yml; then
             echo "This branch has no demo mode or simulator tests. Run the workflow on no-cider-test."
             exit 1
           fi
@@ -65,16 +65,16 @@ jobs:
           mkdir -p build/shots
           set -o pipefail
           xcodebuild \
-            -project PlasmaRemote.xcodeproj \
-            -scheme PlasmaSim \
+            -project CidrioRemote.xcodeproj \
+            -scheme CidrioSim \
             -destination "id=$UDID" \
             -derivedDataPath build/dd \
             CODE_SIGNING_ALLOWED=NO \
             build-for-testing 2>&1 | tee build/xcodebuild.log | grep -E "error:|\*\* .* \*\*" || true
-          test -d build/dd/Build/Products/Debug-iphonesimulator/Plasma.app
+          test -d build/dd/Build/Products/Debug-iphonesimulator/Cidrio.app
 
       - name: Install the app
-        run: xcrun simctl install "$UDID" build/dd/Build/Products/Debug-iphonesimulator/Plasma.app
+        run: xcrun simctl install "$UDID" build/dd/Build/Products/Debug-iphonesimulator/Cidrio.app
 
       - name: Screenshots of each screen
         continue-on-error: true
@@ -104,8 +104,8 @@ jobs:
           REC=$!
           sleep 2
           TEST_RUNNER_SHOT_DIR="$PWD/build/shots" xcodebuild \
-            -project PlasmaRemote.xcodeproj \
-            -scheme PlasmaSim \
+            -project CidrioRemote.xcodeproj \
+            -scheme CidrioSim \
             -destination "id=$UDID" \
             -derivedDataPath build/dd \
             -resultBundlePath build/flows.xcresult \

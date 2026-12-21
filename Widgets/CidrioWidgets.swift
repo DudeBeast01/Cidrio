@@ -3,7 +3,7 @@ import WidgetKit
 import AppIntents
 
 @main
-struct PlasmaWidgets: WidgetBundle {
+struct CidrioWidgets: WidgetBundle {
     var body: some Widget {
         NowPlayingWidget()
     }
@@ -101,7 +101,7 @@ private struct NowPlayingWidgetView: View {
             VStack(spacing: 8) {
                 Image(systemName: "music.note").font(.largeTitle)
                 Text("Nothing Playing").font(.headline)
-                Text("Open Plasma to connect").font(.caption).foregroundStyle(.white.opacity(0.6))
+                Text("Open Cidrio to connect").font(.caption).foregroundStyle(.white.opacity(0.6))
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

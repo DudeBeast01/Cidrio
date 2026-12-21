@@ -1,23 +1,23 @@
 // swift-tools-version: 5.9
 import PackageDescription
 
-// PlasmaKit holds everything that doesn't need a screen: the Cider protocol
+// CidrioKit holds everything that doesn't need a screen: the Cider protocol
 // client, discovery, pairing and lyrics parsing. It only depends on Foundation,
 // so it is unit-tested on CI without a simulator.
 let package = Package(
-    name: "PlasmaKit",
+    name: "CidrioKit",
     platforms: [
         .iOS(.v17),
         .macOS(.v14),
     ],
     products: [
-        .library(name: "PlasmaKit", targets: ["PlasmaKit"]),
+        .library(name: "CidrioKit", targets: ["CidrioKit"]),
     ],
     targets: [
-        .target(name: "PlasmaKit"),
+        .target(name: "CidrioKit"),
         .testTarget(
-            name: "PlasmaKitTests",
-            dependencies: ["PlasmaKit"]
+            name: "CidrioKitTests",
+            dependencies: ["CidrioKit"]
         ),
     ]
 )

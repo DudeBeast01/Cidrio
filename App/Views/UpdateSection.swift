@@ -12,7 +12,7 @@ struct UpdateSection: View {
             case .available(let release):
                 Button { showNotes = true } label: {
                     HStack {
-                        Label("Plasma \(release.version) Is Available", systemImage: "arrow.down.circle.fill")
+                        Label("Cidrio \(release.version) Is Available", systemImage: "arrow.down.circle.fill")
                         Spacer()
                         Image(systemName: "chevron.forward")
                             .font(.footnote.weight(.semibold))
@@ -33,7 +33,7 @@ struct UpdateSection: View {
                     Label("Check for Updates", systemImage: "arrow.triangle.2.circlepath")
                 }
                 if case .upToDate = updates.state {
-                    Label("Plasma is up to date", systemImage: "checkmark.circle")
+                    Label("Cidrio is up to date", systemImage: "checkmark.circle")
                         .foregroundStyle(.secondary)
                 }
                 if case .failed(let message) = updates.state {
@@ -44,7 +44,7 @@ struct UpdateSection: View {
         } header: {
             Text("Updates")
         } footer: {
-            Text("An iPhone app can't replace itself. When a new version is out, Plasma fetches the file and hands it to AltStore or SideStore, or saves it for Sideloadly, the same way you installed it.")
+            Text("An iPhone app can't replace itself. When a new version is out, Cidrio fetches the file and hands it to AltStore or SideStore, or saves it for Sideloadly, the same way you installed it.")
         }
         .sheet(isPresented: $showNotes) {
             if let release = updates.available { UpdateSheet(release: release) }

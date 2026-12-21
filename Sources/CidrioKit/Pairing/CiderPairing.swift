@@ -3,9 +3,9 @@ import Foundation
 import Network
 #endif
 
-// Asking Cider for an access token. Plasma sends one request to Cider; Cider
+// Asking Cider for an access token. Cidrio sends one request to Cider; Cider
 // shows an Allow / Deny dialog on the computer and answers when someone picks.
-// That answer is the token Plasma keeps in the Keychain.
+// That answer is the token Cidrio keeps in the Keychain.
 //
 // The request and its answers follow what Remote for Cider (a separate Android
 // app, https://github.com/jefer30039/remote-for-cider) documents for Cider's
@@ -16,8 +16,8 @@ import Network
 public enum PairingScope: String, CaseIterable, Sendable {
     case playback, queue, library, audio, account
 
-    /// What Plasma uses. `audio` is for the crossfade, Automix and Atmos switches.
-    public static let plasma: [PairingScope] = [.playback, .queue, .library, .audio, .account]
+    /// What Cidrio uses. `audio` is for the crossfade, Automix and Atmos switches.
+    public static let cidrio: [PairingScope] = [.playback, .queue, .library, .audio, .account]
 }
 
 public enum PairingResult: Equatable, Sendable {
@@ -183,8 +183,8 @@ public enum CiderPairing {
     public static func request(
         host: String,
         port: Int,
-        appName: String = "Plasma Remote",
-        scopes: [PairingScope] = PairingScope.plasma
+        appName: String = "Cidrio Remote",
+        scopes: [PairingScope] = PairingScope.cidrio
     ) async -> PairingResult {
         guard let nwPort = NWEndpoint.Port(rawValue: UInt16(clamping: port)), port > 0 else {
             return .failed("That port number isn't valid.")
@@ -222,7 +222,7 @@ enum ExchangeError: Error {
 /// HTTP allows blank lines before a request and Cider ignores them.
 final class RawHTTPExchange: @unchecked Sendable {
     private let connection: NWConnection
-    private let queue = DispatchQueue(label: "plasma.pairing")
+    private let queue = DispatchQueue(label: "cidrio.pairing")
     private var buffer = Data()
     private var continuation: CheckedContinuation<RawHTTPResponse, Error>?
     private var keepAlive: DispatchSourceTimer?

@@ -1,5 +1,5 @@
 import SwiftUI
-import PlasmaKit
+import CidrioKit
 
 /// The New tab: new releases and charts, like Apple Music's New.
 struct NewView: View {

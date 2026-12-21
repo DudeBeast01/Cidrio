@@ -1,5 +1,5 @@
 import SwiftUI
-import PlasmaKit
+import CidrioKit
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
@@ -56,7 +56,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Lock Screen")
                 } footer: {
-                    Text("Shows the song on the Lock Screen with play, skip and a progress bar. To stay running in the background, Plasma plays a silent track while music is playing, which uses a little battery. Turn it off to stop it.")
+                    Text("Shows the song on the Lock Screen with play, skip and a progress bar. To stay running in the background, Cidrio plays a silent track while music is playing, which uses a little battery. Turn it off to stop it.")
                 }
 
                 Section {
@@ -64,7 +64,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Connection")
                 } footer: {
-                    Text("Connects to the last computer you used when Plasma opens. \(devices.devices.count) saved.")
+                    Text("Connects to the last computer you used when Cidrio opens. \(devices.devices.count) saved.")
                 }
 
                 Section {
@@ -225,11 +225,11 @@ private struct LicenseView: View {
     var body: some View {
         ScrollView {
             Text("""
-            Plasma Remote is free software, licensed under the Apache License 2.0.
+            Cidrio Remote is free software, licensed under the Apache License 2.0.
 
             It is an independent app and is not made by or affiliated with Apple or the Cider project. Apple Music is a trademark of Apple Inc.
 
-            No code from Cider Remote or Squirkle Connect is used. Plasma was written from the public behaviour of Cider's API.
+            No code from Cider Remote or Squirkle Connect is used. Cidrio was written from the public behaviour of Cider's API.
 
             The full licence and attributions are in the LICENSE and NOTICE files of the source repository.
             """)

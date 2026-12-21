@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import PlasmaKit
+import CidrioKit
 
 /// The list of saved computers plus network discovery.
 @Observable
@@ -69,7 +69,7 @@ final class DeviceStore {
         discovered = found
         isScanning = false
         if found.isEmpty {
-            scanNote = "Nothing answered. Make sure Cider is open on the same Wi-Fi with its API enabled, and that Plasma is allowed to use the local network in Settings."
+            scanNote = "Nothing answered. Make sure Cider is open on the same Wi-Fi with its API enabled, and that Cidrio is allowed to use the local network in Settings."
         }
     }
 }

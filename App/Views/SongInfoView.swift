@@ -1,5 +1,5 @@
 import SwiftUI
-import PlasmaKit
+import CidrioKit
 
 /// Details of the song that is playing, as a small sheet.
 struct SongInfoView: View {

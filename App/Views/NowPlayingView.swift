@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-import PlasmaKit
+import CidrioKit
 
 struct NowPlayingView: View {
     @Environment(PinnedAlbumsStore.self) private var pinned

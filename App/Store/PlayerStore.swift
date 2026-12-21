@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import PlasmaKit
+import CidrioKit
 
 /// Everything the player screens show, kept in sync with Cider over its
 /// Socket.IO events (with REST polling as a safety net).
