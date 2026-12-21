@@ -159,7 +159,7 @@ final class PlayerStore {
         while !Task.isCancelled {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             tick += 1
-            if link != .live || tick % 10 == 0 {
+            if link != .live || tick % 2 == 0 {
                 await refreshNowPlaying()
             }
         }
@@ -506,8 +506,30 @@ final class PlayerStore {
         run { try await $0.playPause() }
     }
 
-    func next() { AppSettings.shared.tap(); run { try await $0.next() } }
-    func previous() { AppSettings.shared.tap(); run { try await $0.previous() } }
+    func next() { skip { try await $0.next() } }
+    func previous() { skip { try await $0.previous() } }
+
+    /// Skips, then asks Cider what is playing a few times in quick succession
+    /// instead of waiting for its live event, which can arrive late or not at all.
+    private func skip(_ operation: @escaping (CiderClient) async throws -> Void) {
+        AppSettings.shared.tap()
+        guard let client else { return }
+        let before = key(nowPlaying)
+        Task { [weak self] in
+            do {
+                try await operation(client)
+            } catch {
+                self?.lastError = error.localizedDescription
+                return
+            }
+            for delay in [0.2, 0.4, 0.7, 1.0, 1.5, 2.5] {
+                try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                guard let self else { return }
+                await self.refreshNowPlaying()
+                if self.key(self.nowPlaying) != before { return }
+            }
+        }
+    }
 
     func seek(to seconds: Double) {
         defer { onChange?() }
