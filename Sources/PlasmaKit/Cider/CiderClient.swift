@@ -119,8 +119,12 @@ public final class CiderClient: @unchecked Sendable {
             guard (200..<300).contains(http.statusCode) else { throw CiderError.badStatus(http.statusCode) }
             return (data, http.statusCode)
         } catch let error as CiderError {
+            DiagnosticLog.shared.add("\(method) \(path): \(error.localizedDescription)")
             throw error
         } catch {
+            if (error as? URLError)?.code != .cancelled {
+                DiagnosticLog.shared.add("\(method) \(path): \(error.localizedDescription)")
+            }
             throw CiderError.unreachable(error.localizedDescription)
         }
     }

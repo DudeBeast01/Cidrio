@@ -52,6 +52,9 @@ final class PlayerStore {
     @ObservationIgnored private var anchorTime = 0.0
     @ObservationIgnored private var anchorDate = Date()
 
+    /// The connection the Diagnostics page runs its checks on.
+    var diagnosticClient: CiderClient? { client }
+
     var isConnected: Bool {
         link == .live || link == .polling
     }
@@ -118,10 +121,12 @@ final class PlayerStore {
         while !Task.isCancelled {
             switch await client.probe() {
             case .needsToken:
+                DiagnosticLog.shared.add("Connection failed: needs an access token")
                 link = .failed("Cider needs an access token. Add it under Devices.")
                 return
             case .unreachable:
                 failures += 1
+                DiagnosticLog.shared.add("Connection failed: can't reach \(endpoint.address)")
                 link = .failed("Can't reach \(endpoint.address). Is Cider open with its API enabled?")
             case .ready:
                 failures = 0

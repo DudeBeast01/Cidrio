@@ -89,6 +89,11 @@ struct SettingsView: View {
                     } label: {
                         Label("Show Welcome Tour", systemImage: "sparkles")
                     }
+                    NavigationLink {
+                        DiagnosticsView()
+                    } label: {
+                        Label("Diagnostics", systemImage: "stethoscope")
+                    }
                     LabeledContent("Version", value: version)
                     Link(destination: URL(string: "https://github.com/DudeBeast01/Plasma")!) {
                         Label("Source Code", systemImage: "chevron.left.forwardslash.chevron.right")
