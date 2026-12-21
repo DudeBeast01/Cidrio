@@ -261,6 +261,71 @@ public final class CiderClient: @unchecked Sendable {
         try await command("queue/remove-by-index", body: ["index": index + Self.queueIndexBase])
     }
 
+    // MARK: - Audio settings (Cider 4.1, v2 API)
+
+    /// Reads crossfade, Automix, Atmos, Listening Mode and the Smart Queue
+    /// Optimizer. Anything Cider doesn't answer is left nil.
+    public func audioSettings() async throws -> AudioSettings {
+        var result = AudioSettings()
+        var firstError: Error?
+
+        func object(_ path: String) async -> [String: Any]? {
+            do {
+                let (data, _) = try await send("GET", path)
+                let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+                return root?["data"] as? [String: Any]
+            } catch {
+                if firstError == nil { firstError = error }
+                return nil
+            }
+        }
+
+        if let crossfade = await object("/api/v2/audio/crossfade") {
+            result.crossfade = crossfade["enabled"] as? Bool
+            result.crossfadeSeconds = (crossfade["durationSec"] as? NSNumber)?.doubleValue
+        }
+        if let automix = await object("/api/v2/audio/automix") {
+            result.automix = automix["enabled"] as? Bool
+        }
+        if let atmos = await object("/api/v2/audio/atmos") {
+            result.atmos = atmos["enabled"] as? Bool
+        }
+        if let mode = await object("/api/v2/audio/listening-mode") {
+            result.listeningMode = mode["mode"] as? String
+            result.listeningModeAvailable = mode["available"] as? Bool ?? true
+        }
+        if let queue = await object("/api/v2/queue/smart-optimizer") {
+            result.smartQueue = queue["enabled"] as? Bool
+        }
+
+        if result.isEmpty, let firstError { throw firstError }
+        return result
+    }
+
+    public func setCrossfade(enabled: Bool) async throws {
+        try await send("PATCH", "/api/v2/audio/crossfade", body: ["enabled": enabled])
+    }
+
+    public func setCrossfade(seconds: Double) async throws {
+        try await send("PATCH", "/api/v2/audio/crossfade", body: ["durationSec": seconds])
+    }
+
+    public func setAutomix(enabled: Bool) async throws {
+        try await send("PATCH", "/api/v2/audio/automix", body: ["enabled": enabled])
+    }
+
+    public func setAtmos(enabled: Bool) async throws {
+        try await send("PATCH", "/api/v2/audio/atmos", body: ["enabled": enabled])
+    }
+
+    public func setListeningMode(_ mode: String) async throws {
+        try await send("PATCH", "/api/v2/audio/listening-mode", body: ["mode": mode])
+    }
+
+    public func toggleSmartQueue() async throws {
+        try await send("POST", "/api/v2/queue/smart-optimizer/toggle")
+    }
+
     // MARK: - Apple Music API passthrough
 
     /// Runs an Apple Music API request (`/v1/...`) through Cider, which signs
@@ -357,5 +422,22 @@ public enum QueueParser {
         guard let array, let bytes = try? JSONSerialization.data(withJSONObject: array) else { return [] }
         let lossy = (try? JSONDecoder().decode([Lossy<AMResource>].self, from: bytes)) ?? []
         return lossy.compactMap { $0.value }
+    }
+}
+
+/// Cider's sound settings, as read from the v2 API.
+public struct AudioSettings: Equatable, Sendable {
+    public var crossfade: Bool?
+    public var crossfadeSeconds: Double?
+    public var automix: Bool?
+    public var atmos: Bool?
+    public var listeningMode: String?
+    public var listeningModeAvailable = true
+    public var smartQueue: Bool?
+
+    public init() {}
+
+    var isEmpty: Bool {
+        crossfade == nil && automix == nil && atmos == nil && listeningMode == nil && smartQueue == nil
     }
 }

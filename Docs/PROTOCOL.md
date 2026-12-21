@@ -75,8 +75,9 @@ Cider shows an Allow / Deny dialog on the computer, and the request stays open (
 two minutes) until someone answers. Allow returns `{"data": {"token", "scopes"}}`; the
 token is kept in the Keychain and sent as `apptoken`. Deny and timeout come back as
 `AUTH_REQUEST_DENIED` and `AUTH_REQUEST_TIMEOUT`; 409 or 429 (with `Retry-After`) means a
-dialog is already open or Plasma must wait. Plasma asks for `playback`, `queue`, `library`
-and `account` and never `audio`.
+dialog is already open or Plasma must wait. Plasma asks for `playback`, `queue`, `library`,
+`audio` (crossfade, Automix, Atmos) and `account`. Tokens made before `audio` was added
+need pairing again before the Audio screen works.
 
 Cider closes a connection that is idle for 30 seconds, even with the dialog showing, so
 the request goes over a raw TCP connection (`Network` framework) with an empty line sent

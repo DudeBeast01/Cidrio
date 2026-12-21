@@ -76,6 +76,16 @@ struct SettingsView: View {
                     Text("Album art is kept on this phone so it loads faster. Clearing it only means it downloads again.")
                 }
 
+                Section {
+                    NavigationLink {
+                        AudioSettingsView()
+                    } label: {
+                        Label("Cider Audio", systemImage: "slider.horizontal.3")
+                    }
+                } footer: {
+                    Text("Crossfade, Automix, Dolby Atmos and the Smart Queue Optimizer on your computer. Needs Cider 4.1.")
+                }
+
                 UpdateSection(settings: settings)
 
                 Section("About") {

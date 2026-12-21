@@ -16,8 +16,8 @@ import Network
 public enum PairingScope: String, CaseIterable, Sendable {
     case playback, queue, library, audio, account
 
-    /// What Plasma uses. It never touches Cider's audio settings.
-    public static let plasma: [PairingScope] = [.playback, .queue, .library, .account]
+    /// What Plasma uses. `audio` is for the crossfade, Automix and Atmos switches.
+    public static let plasma: [PairingScope] = [.playback, .queue, .library, .audio, .account]
 }
 
 public enum PairingResult: Equatable, Sendable {

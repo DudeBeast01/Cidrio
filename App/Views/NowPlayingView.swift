@@ -454,8 +454,15 @@ struct QueueView: View {
 
     private var header: some View {
         HStack {
-            Text("Playing Next")
-                .font(.title3.bold())
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Playing Next")
+                    .font(.title3.bold())
+                if let index = player.currentQueueIndex, player.queue.count > 1 {
+                    Text("Song \(index + 1) of \(player.queue.count)")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+            }
             Spacer()
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 10) {
