@@ -229,8 +229,18 @@ public final class CiderClient: @unchecked Sendable {
         return QueueParser.parse(data)
     }
 
-    /// Positions here are 0-based in the app; the API's base is applied here.
+    /// Cider 4.1's v2 API takes plain 0-based queue positions. When that
+    /// isn't there (an older Cider, or a token without the queue scope), this
+    /// falls back to the v1 call, whose positions the app shifts by `queueIndexBase`.
     public func moveQueueItem(from source: Int, to destination: Int) async throws {
+        do {
+            try await send("POST", "/api/v2/queue/move", body: ["from": source, "to": destination])
+            return
+        } catch CiderError.badStatus(let code) where code == 404 || code == 405 {
+            DiagnosticLog.shared.add("Queue move: v2 not available, using v1")
+        } catch CiderError.unauthorized {
+            DiagnosticLog.shared.add("Queue move: v2 refused the token, using v1")
+        }
         let payload: [String: Any] = [
             "startIndex": source + Self.queueIndexBase,
             "destinationIndex": destination + Self.queueIndexBase,
@@ -240,6 +250,14 @@ public final class CiderClient: @unchecked Sendable {
     }
 
     public func removeQueueItem(at index: Int) async throws {
+        do {
+            try await send("DELETE", "/api/v2/queue/items/\(index)")
+            return
+        } catch CiderError.badStatus(let code) where code == 404 || code == 405 {
+            DiagnosticLog.shared.add("Queue remove: v2 not available, using v1")
+        } catch CiderError.unauthorized {
+            DiagnosticLog.shared.add("Queue remove: v2 refused the token, using v1")
+        }
         try await command("queue/remove-by-index", body: ["index": index + Self.queueIndexBase])
     }
 
