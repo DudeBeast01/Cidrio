@@ -25,6 +25,8 @@ targets:
       - package: CidrioKit
         product: CidrioKit
       - target: CidrioWidgets
+      - sdk: MediaIntents.framework
+        weak: true
     entitlements:
       path: Config/Cidrio.entitlements
       properties:

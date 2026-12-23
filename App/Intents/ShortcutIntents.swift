@@ -130,25 +130,18 @@ struct QueueMusicIntent: AppIntent {
 
 struct AskDJIntent: AppIntent {
     static var title: LocalizedStringResource = "Ask the AI DJ"
-    static var description = IntentDescription("Your chosen AI picks songs and Cidrio plays them.")
+    static var description = IntentDescription("The AI DJ picks songs and Cidrio plays them.")
 
     @Parameter(title: "Request", requestValueDialog: "What are you in the mood for?")
     var request: String
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let client = try RemoteControl.client()
-        let chosen = UserDefaults.standard.string(forKey: "cidrio.ai.provider") ?? ""
-        let provider = AIProvider(rawValue: chosen) ?? .claude
-        guard let ai = AIVault.client(for: provider) else { throw RemoteError.noKey }
+        let source = DJSource.current
+        guard source.isReady else { throw RemoteError.noKey }
 
         // A short list, so Siri isn't kept waiting too long.
-        let ideas = try await ai.pickSongs(for: request, count: 8)
-        let music = AppleMusicService(client: client)
-        var songs: [AMResource] = []
-        for idea in ideas {
-            let results = try await music.search("\(idea.title) \(idea.artist)")
-            if let song = SongMatcher.best(for: idea, in: results.songs) { songs.append(song) }
-        }
+        let songs = try await DJ.songs(for: request, count: 8, from: source, client: client)
         guard let first = songs.first else { throw RemoteError.nothingFound }
 
         if let href = first.href, !href.isEmpty {
@@ -159,7 +152,7 @@ struct AskDJIntent: AppIntent {
         for song in songs.dropFirst() {
             try await client.playLater(type: song.type ?? "songs", id: song.id)
         }
-        return .result(dialog: "Playing \(songs.count) songs from \(provider.title).")
+        return .result(dialog: "Playing \(songs.count) songs from \(source.title).")
     }
 }
 

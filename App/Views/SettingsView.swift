@@ -93,7 +93,20 @@ struct SettingsView: View {
                         Label("AI DJ Keys", systemImage: "sparkles")
                     }
                 } footer: {
-                    Text("Let Claude, ChatGPT or Gemini choose songs, with your own API key.")
+                    Text(DJSource.onDeviceAvailable
+                         ? "The AI DJ is free with Apple Intelligence. Keys are only needed for Claude, ChatGPT or Gemini."
+                         : "Let Claude, ChatGPT or Gemini choose songs, with your own API key.")
+                }
+
+                if #available(iOS 27.0, *), DJSource.onDeviceAvailable {
+                    Section {
+                        Label("Play something chill on Cidrio", systemImage: "waveform")
+                        Label("Play Blinding Lights on Cidrio", systemImage: "waveform")
+                    } header: {
+                        Text("Siri AI")
+                    } footer: {
+                        Text("Ask Siri for a song, an artist or a mood.")
+                    }
                 }
 
                 UpdateSection(settings: settings)

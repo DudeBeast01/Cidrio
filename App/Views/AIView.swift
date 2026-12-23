@@ -14,7 +14,7 @@ struct AIView: View {
         var song: AMResource?
     }
 
-    @AppStorage("cidrio.ai.provider") private var providerName = AIProvider.claude.rawValue
+    @AppStorage("cidrio.ai.provider") private var sourceName = DJSource.current.rawValue
     @AppStorage("cidrio.ai.count") private var count = 15
     @State private var prompt = ""
     @State private var picks: [Pick] = []
@@ -25,15 +25,18 @@ struct AIView: View {
     @State private var hasKey = false
     @FocusState private var typing: Bool
 
-    private var provider: AIProvider { AIProvider(rawValue: providerName) ?? .claude }
+    private var source: DJSource {
+        let saved = DJSource(rawValue: sourceName) ?? .claude
+        return DJSource.choices.contains(saved) ? saved : DJSource.current
+    }
     private var found: [AMResource] { picks.compactMap(\.song) }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Picker("AI", selection: $providerName) {
-                        ForEach(AIProvider.allCases) { Text($0.title).tag($0.rawValue) }
+                    Picker("AI", selection: $sourceName) {
+                        ForEach(DJSource.choices) { Text($0.title).tag($0.rawValue) }
                     }
                     .pickerStyle(.segmented)
                     TextField("Rainy day 80s, songs like Billie Jean…", text: $prompt, axis: .vertical)
@@ -41,7 +44,7 @@ struct AIView: View {
                         .focused($typing)
                     Stepper("\(count) songs", value: $count, in: 5...30, step: 5)
                     if !hasKey {
-                        Button("Add your \(provider.title) API key") { showSettings = true }
+                        Button("Add your \(source.title) API key") { showSettings = true }
                     } else if progress != nil {
                         Button("Stop", role: .cancel) { stop() }
                     } else {
@@ -55,8 +58,10 @@ struct AIView: View {
                 } footer: {
                     if player.music == nil {
                         Text("Connect to a computer first.")
+                    } else if source == .apple {
+                        Text("Free, using Apple Intelligence on this iPhone. No key needed. It knows less music than the other choices.")
                     } else {
-                        Text("Your request is sent to \(provider.title) using your own API key, which may cost money.")
+                        Text("Your request is sent to \(source.title) using your own API key, which may cost money.")
                     }
                 }
 
@@ -111,7 +116,7 @@ struct AIView: View {
                 NavigationStack { AISettingsView(showsDone: true) }
             }
             .onAppear(perform: checkKey)
-            .onChange(of: providerName) { checkKey() }
+            .onChange(of: sourceName) { checkKey() }
             .onDisappear { task?.cancel() }
         }
     }
@@ -140,7 +145,8 @@ struct AIView: View {
     }
 
     private func checkKey() {
-        hasKey = !AIVault.key(for: provider).isEmpty
+        sourceName = source.rawValue
+        hasKey = source.isReady
     }
 
     private func stop() {
@@ -149,18 +155,19 @@ struct AIView: View {
     }
 
     private func ask() {
-        guard let client = AIVault.client(for: provider), let music = player.music else { return }
+        guard source.isReady, let music = player.music else { return }
+        let chosen = source
         let request = prompt
         let wanted = count
         typing = false
         problem = nil
         picks = []
-        progress = "Asking \(client.provider.title)…"
+        progress = chosen == .apple ? "Choosing…" : "Asking \(chosen.title)…"
         task = Task {
             do {
-                let ideas = try await client.pickSongs(for: request, count: wanted)
+                let ideas = try await DJ.ideas(for: request, count: wanted, from: chosen)
                 try Task.checkCancellation()
-                picks = ideas.map { Pick(idea: $0) }
+                picks = ideas.songs.map { Pick(idea: $0) }
                 for index in picks.indices {
                     try Task.checkCancellation()
                     progress = "Finding song \(index + 1) of \(picks.count)…"
@@ -168,6 +175,18 @@ struct AIView: View {
                     let results = try await music.search("\(idea.title) \(idea.artist)")
                     try Task.checkCancellation()
                     picks[index].song = SongMatcher.best(for: idea, in: results.songs)
+                }
+                // Drop made-up songs from the on-device model and fill the gap.
+                if chosen == .apple {
+                    picks.removeAll { $0.song == nil }
+                    let extra = await DJ.topUp(found, with: ideas.searches, to: wanted, music: music)
+                    for song in extra.dropFirst(found.count) {
+                        let idea = SongIdea(
+                            title: song.attributes?.displayName ?? "",
+                            artist: song.attributes?.artistName ?? ""
+                        )
+                        picks.append(Pick(idea: idea, song: song))
+                    }
                 }
                 if found.isEmpty { problem = "None of those songs were found in Apple Music." }
             } catch {
