@@ -86,6 +86,16 @@ struct SettingsView: View {
                     Text("Crossfade, Automix, Dolby Atmos and the Smart Queue Optimizer on your computer. Needs Cider 4.1.")
                 }
 
+                Section {
+                    NavigationLink {
+                        AISettingsView()
+                    } label: {
+                        Label("AI DJ Keys", systemImage: "sparkles")
+                    }
+                } footer: {
+                    Text("Let Claude, ChatGPT or Gemini choose songs, with your own API key.")
+                }
+
                 UpdateSection(settings: settings)
 
                 Section("About") {

@@ -622,6 +622,20 @@ final class PlayerStore {
         }
     }
 
+    /// Adds several songs to the end of the queue, in order.
+    func queueSongs(_ songs: [AMResource]) {
+        showToast("Added \(songs.count) Songs to Queue")
+        run { client in
+            for song in songs {
+                try await client.playLater(type: song.type ?? "songs", id: song.id)
+            }
+        }
+        Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await refreshQueue()
+        }
+    }
+
     /// A short message shown over the app ("Playing Next"), cleared by itself.
     private(set) var toast: String?
     @ObservationIgnored private var toastTask: Task<Void, Never>?

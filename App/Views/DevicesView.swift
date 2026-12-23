@@ -526,6 +526,23 @@ struct DevicesButton: View {
     }
 }
 
+/// Opens the AI DJ.
+struct AIButton: View {
+    @State private var showAI = false
+
+    var body: some View {
+        Button {
+            showAI = true
+        } label: {
+            Image(systemName: "sparkles")
+        }
+        .accessibilityLabel("AI DJ")
+        .sheet(isPresented: $showAI) {
+            AIView()
+        }
+    }
+}
+
 extension View {
     /// Puts the Devices button in the top-left toolbar slot.
     func devicesToolbar() -> some View {
@@ -533,6 +550,7 @@ extension View {
             ToolbarItemGroup(placement: .topBarLeading) {
                 DevicesButton()
                 SettingsButton()
+                AIButton()
             }
         }
     }
