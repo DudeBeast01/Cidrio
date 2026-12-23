@@ -39,6 +39,7 @@ enum Changelog {
                 "Play Next and Play Later confirm with a banner, and queue whole albums and playlists on Cider 4.1 and later",
                 "Recent searches under the Search field",
                 "Updates: Cidrio checks GitHub for a newer release and hands it to AltStore or SideStore, from Settings",
+                "Siri and Shortcuts: ask what's playing, play or queue music, ask the AI DJ, shuffle, favourite and set the volume",
                 "AI DJ: ask Claude, ChatGPT or Gemini for music, with your own API key",
                 "Song Info, Go to Album and Go to Artist in the player menu",
                 "The Now Playing card on the Lock Screen and a Home Screen widget in small and medium sizes",
