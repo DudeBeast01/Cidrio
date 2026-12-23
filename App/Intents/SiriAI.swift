@@ -232,8 +232,9 @@ struct SiriWarmupResult {
 }
 
 @available(iOS 27.0, *)
-struct SiriWarmupQuery: EntityQuery {
+struct SiriWarmupQuery: EntityStringQuery {
     func entities(for identifiers: [String]) async throws -> [SiriWarmupResult] { [] }
+    func entities(matching string: String) async throws -> [SiriWarmupResult] { [] }
 }
 
 @available(iOS 27.0, *)
