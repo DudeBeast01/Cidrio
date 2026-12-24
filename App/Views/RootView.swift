@@ -89,10 +89,13 @@ struct MiniPlayer: View {
                     text: player.nowPlaying?.displayName ?? "Not Playing",
                     font: .system(size: 16, weight: .semibold)
                 )
-                MarqueeText(
-                    text: player.nowPlaying?.artistName ?? "",
-                    font: .system(size: 16)
-                )
+                HStack(spacing: 4) {
+                    if AIPicks.shared.contains(player.nowPlaying) { DJBadge() }
+                    MarqueeText(
+                        text: player.nowPlaying?.artistName ?? "",
+                        font: .system(size: 16)
+                    )
+                }
             }
 
             Button {

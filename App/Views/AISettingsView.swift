@@ -26,12 +26,42 @@ struct AISettingsView: View {
     }
 }
 
+/// A dropdown of models: the suggested ones with a note on each, then
+/// whatever else the key can use.
+struct ModelMenu: View {
+    let provider: AIProvider
+    @Binding var selection: String
+
+    var body: some View {
+        let suggested = AIVault.suggestedModels(for: provider)
+        let known = Set(suggested.map(\.id))
+        let others = AIVault.loadedModels(for: provider).filter { !known.contains($0) }
+        Picker("Model", selection: $selection) {
+            Section("Suggested") {
+                ForEach(suggested, id: \.id) { Text($0.name).tag($0.id) }
+            }
+            if !others.isEmpty {
+                Section("All Models") {
+                    ForEach(others, id: \.self) { Text($0).tag($0) }
+                }
+            }
+            // A saved choice from before stays selectable.
+            if !selection.isEmpty, !known.contains(selection), !others.contains(selection) {
+                Text(selection).tag(selection)
+            }
+        }
+        .pickerStyle(.menu)
+        .onChange(of: selection) {
+            if !selection.isEmpty { AIVault.setModel(selection, for: provider) }
+        }
+    }
+}
+
 private struct AIProviderSection: View {
     let provider: AIProvider
 
     @State private var key = ""
     @State private var model = ""
-    @State private var models: [String] = []
     @State private var status: String?
 
     var body: some View {
@@ -40,21 +70,7 @@ private struct AIProviderSection: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .onChange(of: key) { AIVault.setKey(key, for: provider) }
-            if models.isEmpty {
-                LabeledContent("Model") {
-                    TextField(provider.defaultModel, text: $model)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .multilineTextAlignment(.trailing)
-                        .onChange(of: model) { AIVault.setModel(model.isEmpty ? provider.defaultModel : model, for: provider) }
-                }
-            } else {
-                Picker("Model", selection: $model) {
-                    ForEach(models, id: \.self) { Text($0).tag($0) }
-                }
-                .pickerStyle(.navigationLink)
-                .onChange(of: model) { AIVault.setModel(model, for: provider) }
-            }
+            ModelMenu(provider: provider, selection: $model)
             Button("Test Key and Load Models") { Task { await load() } }
                 .disabled(key.isEmpty)
             if let status {
@@ -71,11 +87,9 @@ private struct AIProviderSection: View {
     private func load() async {
         status = "Checking…"
         do {
-            var names = try await AIClient(provider: provider, key: key).models()
-            // Keep the current choice selectable.
-            if !model.isEmpty, !names.contains(model) { names.insert(model, at: 0) }
-            models = names
-            status = "The key works."
+            let names = try await AIClient(provider: provider, key: key).models()
+            AIVault.setLoadedModels(names, for: provider)
+            status = "The key works. \(names.count) models are in the list."
         } catch {
             status = error.localizedDescription
         }

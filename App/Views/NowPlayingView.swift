@@ -123,11 +123,14 @@ struct NowPlayingView: View {
                 text: player.nowPlaying?.displayName ?? "Not Playing",
                 font: .system(size: size, weight: .semibold)
             )
-            MarqueeText(
-                text: player.nowPlaying?.artistName ?? "Play something in Cider",
-                font: .system(size: size)
-            )
-            .foregroundStyle(.white.opacity(0.6))
+            HStack(spacing: 6) {
+                if AIPicks.shared.contains(player.nowPlaying) { DJBadge(showsName: true) }
+                MarqueeText(
+                    text: player.nowPlaying?.artistName ?? "Play something in Cider",
+                    font: .system(size: size)
+                )
+                .foregroundStyle(.white.opacity(0.6))
+            }
         }
     }
 
@@ -498,6 +501,10 @@ struct QueueView: View {
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
+            }
+            if AIPicks.shared.contains(item) {
+                Spacer()
+                DJBadge()
             }
         }
         .listRowBackground(Color.clear)

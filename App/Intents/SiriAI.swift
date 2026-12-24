@@ -170,11 +170,13 @@ extension SiriSongQuery: IntentValueQuery {
             if named { songs = Array(found.prefix(8)) }
         }
 
+        if !songs.isEmpty { await AIPicks.shared.unmark(songs) }
         if songs.isEmpty {
             let request = words.isEmpty ? "A good mix of popular songs for right now" : words
             let source = DJSource.current
             if source.isReady {
                 songs = try await DJ.songs(for: request, count: 8, from: source, client: client)
+                await AIPicks.shared.mark(songs)
             }
             if songs.isEmpty { songs = Array(try await music.search(request).songs.prefix(8)) }
         }

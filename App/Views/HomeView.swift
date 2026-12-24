@@ -28,6 +28,7 @@ struct HomeView: View {
                 } else {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 28) {
+                            DJCard()
                             ForEach(Array(shelves.enumerated()), id: \.element.id) { index, shelf in
                                 ShelfView(shelf: shelf, featured: index == 0 && shelf.id.hasPrefix("rec-"))
                             }

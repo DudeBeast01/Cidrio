@@ -143,6 +143,7 @@ struct AskDJIntent: AppIntent {
         // A short list, so Siri isn't kept waiting too long.
         let songs = try await DJ.songs(for: request, count: 8, from: source, client: client)
         guard let first = songs.first else { throw RemoteError.nothingFound }
+        await AIPicks.shared.mark(songs)
 
         if let href = first.href, !href.isEmpty {
             try await client.playItem(href: href)

@@ -43,6 +43,37 @@ enum AIVault {
         UserDefaults.standard.set(model, forKey: "cidrio.ai.model.\(provider.rawValue)")
     }
 
+    /// Models worth offering before any list has been loaded.
+    static func suggestedModels(for provider: AIProvider) -> [(id: String, name: String)] {
+        switch provider {
+        case .claude:
+            return [
+                ("claude-haiku-5-5", "Haiku 5.5 · fast, lowest cost"),
+                ("claude-sonnet-5-6", "Sonnet 5.6 · balanced"),
+                ("claude-opus-5-6", "Opus 5.6 · most thoughtful"),
+            ]
+        case .openai:
+            return [
+                ("gpt-6-luna", "GPT-6 Luna · fast, lowest cost"),
+                ("gpt-6.1-terra", "GPT-6.1 Terra · balanced"),
+                ("gpt-6.2-sol", "GPT-6.2 Sol · most thoughtful"),
+            ]
+        case .gemini:
+            return [
+                ("gemini-3.8-flash", "Gemini 3.8 Flash · recommended"),
+                ("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite · fastest"),
+            ]
+        }
+    }
+
+    static func loadedModels(for provider: AIProvider) -> [String] {
+        UserDefaults.standard.stringArray(forKey: "cidrio.ai.models.\(provider.rawValue)") ?? []
+    }
+
+    static func setLoadedModels(_ models: [String], for provider: AIProvider) {
+        UserDefaults.standard.set(models, forKey: "cidrio.ai.models.\(provider.rawValue)")
+    }
+
     static func client(for provider: AIProvider) -> AIClient? {
         let key = key(for: provider)
         guard !key.isEmpty else { return nil }

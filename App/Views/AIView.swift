@@ -1,102 +1,55 @@
 import SwiftUI
 import CidrioKit
 
-/// Ask an AI for music: it names the songs, Cidrio finds them in Apple Music,
-/// and Cider plays them.
+/// The AI DJ: say what you want, get a mix from Apple Music, play it in Cider.
 struct AIView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(\.dismiss) private var dismiss
 
-    /// One suggestion, with the Apple Music song it turned out to be.
-    private struct Pick: Identifiable {
-        let id = UUID()
-        let idea: SongIdea
-        var song: AMResource?
-    }
-
     @AppStorage("cidrio.ai.provider") private var sourceName = DJSource.current.rawValue
     @AppStorage("cidrio.ai.count") private var count = 15
-    @State private var prompt = ""
-    @State private var picks: [Pick] = []
-    @State private var progress: String?
-    @State private var problem: String?
-    @State private var task: Task<Void, Never>?
+    @State private var session = DJSession.shared
+    @State private var model = ""
     @State private var showSettings = false
     @State private var hasKey = false
     @FocusState private var typing: Bool
+
+    private static let moods = [
+        "Chill evening", "Road trip", "Deep focus", "Party starters",
+        "2000s throwbacks", "Rainy day", "Workout energy", "Sunday morning",
+    ]
 
     private var source: DJSource {
         let saved = DJSource(rawValue: sourceName) ?? .claude
         return DJSource.choices.contains(saved) ? saved : DJSource.current
     }
-    private var found: [AMResource] { picks.compactMap(\.song) }
+
+    private var canMake: Bool {
+        hasKey && player.music != nil
+            && !session.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Picker("AI", selection: $sourceName) {
-                        ForEach(DJSource.choices) { Text($0.title).tag($0.rawValue) }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    hero
+                    request
+                    options
+                    action
+                    if let problem = session.problem {
+                        Label(problem, systemImage: "exclamationmark.triangle")
+                            .font(.subheadline)
+                            .foregroundStyle(.red)
                     }
-                    .pickerStyle(.segmented)
-                    TextField("Rainy day 80s, songs like Billie Jean…", text: $prompt, axis: .vertical)
-                        .lineLimit(2...5)
-                        .focused($typing)
-                    Stepper("\(count) songs", value: $count, in: 5...30, step: 5)
-                    if !hasKey {
-                        Button("Add your \(source.title) API key") { showSettings = true }
-                    } else if progress != nil {
-                        Button("Stop", role: .cancel) { stop() }
-                    } else {
-                        Button {
-                            ask()
-                        } label: {
-                            Label("Choose Songs", systemImage: "sparkles")
-                        }
-                        .disabled(prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || player.music == nil)
-                    }
-                } footer: {
-                    if player.music == nil {
-                        Text("Connect to a computer first.")
-                    } else if source == .apple {
-                        Text("Free, using Apple Intelligence on this iPhone. No key needed. It knows less music than the other choices.")
-                    } else {
-                        Text("Your request is sent to \(source.title) using your own API key, which may cost money.")
-                    }
+                    if !session.songs.isEmpty { mix }
+                    Text(footnote)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
-
-                if let progress {
-                    HStack {
-                        ProgressView()
-                        Text(progress).foregroundStyle(.secondary)
-                    }
-                }
-                if let problem {
-                    Text(problem).foregroundStyle(.red)
-                }
-
-                if !found.isEmpty, progress == nil {
-                    Section {
-                        Button {
-                            player.playList(found, shuffled: false)
-                            player.showToast("Playing \(found.count) Songs")
-                        } label: {
-                            Label("Play All", systemImage: "play.fill")
-                        }
-                        Button {
-                            player.queueSongs(found)
-                        } label: {
-                            Label("Add All to Queue", systemImage: "text.line.last.and.arrowtriangle.forward")
-                        }
-                    }
-                }
-
-                if !picks.isEmpty {
-                    Section("Picks") {
-                        ForEach(picks) { pick in row(pick) }
-                    }
-                }
+                .padding()
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationTitle("AI DJ")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -112,89 +65,176 @@ struct AIView: View {
                     .accessibilityLabel("AI Settings")
                 }
             }
-            .sheet(isPresented: $showSettings, onDismiss: checkKey) {
+            .sheet(isPresented: $showSettings, onDismiss: refresh) {
                 NavigationStack { AISettingsView(showsDone: true) }
             }
-            .onAppear(perform: checkKey)
-            .onChange(of: sourceName) { checkKey() }
-            .onDisappear { task?.cancel() }
+            .onAppear(perform: refresh)
+            .onChange(of: sourceName) { refresh() }
         }
+    }
+
+    private var hero: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 76, height: 76)
+                .background(DJStyle.gradient, in: .circle)
+                .symbolEffect(.pulse, isActive: session.isWorking)
+            Text("What should we play?")
+                .font(.title2.bold())
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var request: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TextField("A mood, a moment, an artist…", text: $session.prompt, axis: .vertical)
+                .lineLimit(2...4)
+                .focused($typing)
+                .padding(14)
+                .background(.fill.tertiary, in: .rect(cornerRadius: 16))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Self.moods, id: \.self) { mood in
+                        Button(mood) { session.prompt = mood }
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                    }
+                }
+            }
+        }
+    }
+
+    private var options: some View {
+        VStack(spacing: 0) {
+            optionRow("DJ") {
+                Picker("DJ", selection: $sourceName) {
+                    ForEach(DJSource.choices) { Text($0.title).tag($0.rawValue) }
+                }
+            }
+            if let provider = source.provider {
+                Divider()
+                optionRow("Model") {
+                    ModelMenu(provider: provider, selection: $model)
+                }
+            }
+            Divider()
+            optionRow("Length") {
+                Picker("Length", selection: $count) {
+                    ForEach([5, 10, 15, 20, 25, 30], id: \.self) { Text("\($0) songs").tag($0) }
+                }
+            }
+        }
+        .padding(.horizontal, 14)
+        .background(.fill.tertiary, in: .rect(cornerRadius: 16))
+    }
+
+    private func optionRow<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            content()
+                .pickerStyle(.menu)
+                .labelsHidden()
+        }
+        .frame(minHeight: 48)
     }
 
     @ViewBuilder
-    private func row(_ pick: Pick) -> some View {
+    private var action: some View {
+        if let progress = session.progress {
+            VStack(spacing: 10) {
+                ProgressView()
+                Text(progress).foregroundStyle(.secondary)
+                Button("Stop", role: .cancel) { session.stop() }
+                    .buttonStyle(.bordered)
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            Button {
+                if !hasKey {
+                    showSettings = true
+                } else if let music = player.music {
+                    typing = false
+                    session.make(count: count, source: source, music: music)
+                }
+            } label: {
+                Label(hasKey ? "Make My Mix" : "Add Your \(source.title) Key",
+                      systemImage: hasKey ? "sparkles" : "key.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            .disabled(hasKey && !canMake)
+        }
+    }
+
+    private var mix: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Your Mix").font(.title3.bold())
+                Text("\(session.title) · \(session.songs.count) songs")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            if !session.isWorking {
+                HStack(spacing: 12) {
+                    Button {
+                        player.playList(session.songs, shuffled: false, fromDJ: true)
+                        player.showToast("Playing Your Mix")
+                    } label: {
+                        Label("Play", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    }
+                    Button {
+                        player.queueSongs(session.songs, fromDJ: true)
+                    } label: {
+                        Label("Add to Queue", systemImage: "text.append").frame(maxWidth: .infinity)
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+            }
+            LazyVStack(spacing: 12) {
+                ForEach(session.songs) { song in row(song) }
+            }
+        }
+    }
+
+    private func row(_ song: AMResource) -> some View {
         Button {
-            if let song = pick.song { player.play(song) }
+            player.play(song, fromDJ: true)
         } label: {
             HStack(spacing: 12) {
-                ArtworkView(artwork: pick.song?.attributes?.artwork, pixelSize: 120, cornerRadius: 6)
-                    .frame(width: 44, height: 44)
-                VStack(alignment: .leading) {
-                    Text(pick.song?.attributes?.name ?? pick.idea.title).lineLimit(1)
-                    Text(pick.song == nil && progress == nil
-                         ? "Not found in Apple Music"
-                         : pick.song?.attributes?.artistName ?? pick.idea.artist)
-                        .font(.footnote)
+                ArtworkView(artwork: song.attributes?.artwork, pixelSize: 120, cornerRadius: 8)
+                    .frame(width: 48, height: 48)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(song.attributes?.displayName ?? "").lineLimit(1)
+                    Text(song.attributes?.artistName ?? "")
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+                Spacer()
+                Image(systemName: "play.circle")
+                    .foregroundStyle(.secondary)
             }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(pick.song == nil)
     }
 
-    private func checkKey() {
+    private var footnote: String {
+        if player.music == nil { return "Connect to a computer to make a mix." }
+        if source == .apple { return "Free, with Apple Intelligence on this iPhone. AI can make mistakes." }
+        return "Your request is sent to \(source.title) with your own API key, which may cost money. AI can make mistakes."
+    }
+
+    private func refresh() {
         sourceName = source.rawValue
         hasKey = source.isReady
-    }
-
-    private func stop() {
-        task?.cancel()
-        progress = nil
-    }
-
-    private func ask() {
-        guard source.isReady, let music = player.music else { return }
-        let chosen = source
-        let request = prompt
-        let wanted = count
-        typing = false
-        problem = nil
-        picks = []
-        progress = chosen == .apple ? "Choosing…" : "Asking \(chosen.title)…"
-        task = Task {
-            do {
-                let ideas = try await DJ.ideas(for: request, count: wanted, from: chosen)
-                try Task.checkCancellation()
-                picks = ideas.songs.map { Pick(idea: $0) }
-                for index in picks.indices {
-                    try Task.checkCancellation()
-                    progress = "Finding song \(index + 1) of \(picks.count)…"
-                    let idea = picks[index].idea
-                    let results = try await music.search("\(idea.title) \(idea.artist)")
-                    try Task.checkCancellation()
-                    picks[index].song = SongMatcher.best(for: idea, in: results.songs)
-                }
-                // Drop made-up songs from the on-device model and fill the gap.
-                if chosen == .apple {
-                    picks.removeAll { $0.song == nil }
-                    let extra = await DJ.topUp(found, with: ideas.searches, to: wanted, music: music)
-                    for song in extra.dropFirst(found.count) {
-                        let idea = SongIdea(
-                            title: song.attributes?.displayName ?? "",
-                            artist: song.attributes?.artistName ?? ""
-                        )
-                        picks.append(Pick(idea: idea, song: song))
-                    }
-                }
-                if found.isEmpty { problem = "None of those songs were found in Apple Music." }
-            } catch {
-                if Task.isCancelled { return }
-                problem = error.localizedDescription
-                DiagnosticLog.shared.add("AI: \(error.localizedDescription)")
-            }
-            progress = nil
-        }
+        if let provider = source.provider { model = AIVault.model(for: provider) }
     }
 }
