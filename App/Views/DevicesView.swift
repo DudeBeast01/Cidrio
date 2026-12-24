@@ -605,35 +605,25 @@ struct QRScannerView: UIViewControllerRepresentable {
 /// The computer icon at the top left of the main screens. Opens the Devices
 /// sheet.
 struct DevicesButton: View {
-    @State private var showDevices = false
-
     var body: some View {
         Button {
-            showDevices = true
+            AppSheets.shared.open = .devices
         } label: {
             Image(systemName: "desktopcomputer")
         }
         .accessibilityLabel("Devices")
-        .sheet(isPresented: $showDevices) {
-            DevicesView()
-        }
     }
 }
 
 /// Opens the AI DJ.
 struct AIButton: View {
-    @State private var showAI = false
-
     var body: some View {
         Button {
-            showAI = true
+            AppSheets.shared.open = .dj
         } label: {
             Image(systemName: "sparkles")
         }
         .accessibilityLabel("AI DJ")
-        .sheet(isPresented: $showAI) {
-            AIView()
-        }
     }
 }
 

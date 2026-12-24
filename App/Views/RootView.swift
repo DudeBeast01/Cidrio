@@ -50,6 +50,7 @@ struct RootView: View {
         .tabViewBottomAccessory {
             MiniPlayer(space: playerSpace) { showNowPlaying = true }
         }
+        .modifier(AppSheetHost())
         // On its own anchor so it can't clash with the player's cover.
         .background {
             Color.clear.fullScreenCover(isPresented: Binding(
@@ -94,6 +95,7 @@ struct MiniPlayer: View {
                     if AIPicks.shared.contains(player.nowPlaying) { DJBadge() }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .animation(.smooth, value: AIPicks.shared.contains(player.nowPlaying))
                 MarqueeText(
                     text: player.nowPlaying?.artistName ?? "",
                     font: .system(size: 16)

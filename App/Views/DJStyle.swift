@@ -21,6 +21,7 @@ struct DJBadge: View {
         .font(.caption.weight(.bold))
         .foregroundStyle(DJStyle.gradient)
         .fixedSize()
+        .transition(.scale.combined(with: .opacity))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Picked by AI DJ")
     }

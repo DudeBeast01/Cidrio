@@ -128,6 +128,7 @@ struct NowPlayingView: View {
                 if AIPicks.shared.contains(player.nowPlaying) { DJBadge(showsName: true) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(.smooth, value: AIPicks.shared.contains(player.nowPlaying))
             MarqueeText(
                 text: player.nowPlaying?.artistName ?? "Play something in Cider",
                 font: .system(size: size)
@@ -421,6 +422,12 @@ struct VolumeRow: View {
 
 // MARK: - Queue
 
+private struct QueueRow: Identifiable {
+    let id: String
+    let index: Int
+    let song: AMResource
+}
+
 struct QueueView: View {
     @Environment(PlayerStore.self) private var player
 
@@ -432,7 +439,9 @@ struct QueueView: View {
                         .foregroundStyle(.white.opacity(0.6))
                         .listRowBackground(Color.clear)
                 } else {
-                    ForEach(Array(player.upNext.enumerated()), id: \.offset) { index, item in
+                    ForEach(rows) { entry in
+                        let index = entry.index
+                        let item = entry.song
                         row(item)
                             .contextMenu {
                                 Button(role: .destructive) {
@@ -454,7 +463,19 @@ struct QueueView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .environment(\.editMode, .constant(.active))
+        .animation(.smooth, value: rows.map(\.id))
         .task { await player.refreshQueue() }
+    }
+
+    /// A row keeps its identity when it moves, so it slides to its new place
+    /// instead of its text changing where it sits. The count tells apart a
+    /// song that is queued twice.
+    private var rows: [QueueRow] {
+        var seen: [String: Int] = [:]
+        return player.upNext.enumerated().map { index, song in
+            seen[song.id, default: 0] += 1
+            return QueueRow(id: "\(song.id)#\(seen[song.id] ?? 1)", index: index, song: song)
+        }
     }
 
     private var header: some View {

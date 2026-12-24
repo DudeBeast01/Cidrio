@@ -43,6 +43,7 @@ enum Changelog {
                 "A redesigned AI DJ, with sparkles beside the songs it picked",
                 "AI DJ: free on iPhones with Apple Intelligence, or use Claude, ChatGPT or Gemini with your own key",
                 "Choose the Cider API: Auto, V1 or V2",
+                "Menus stay open when you change a setting, and queue rows slide smoothly",
                 "A smoother Find on Network screen that shows computers as soon as they answer",
                 "Name a computer as soon as you add it",
                 "Fixed songs jumping back after you reorder the queue",

@@ -53,6 +53,10 @@ struct AIView: View {
                 if !session.songs.isEmpty { mixSection }
             }
             .scrollDismissesKeyboard(.interactively)
+            .animation(.smooth, value: session.songs)
+            .animation(.smooth, value: session.isWorking)
+            .animation(.smooth, value: session.problem)
+            .animation(.smooth, value: sourceName)
             .navigationTitle("AI DJ")
             .navigationBarTitleDisplayMode(.large)
             .toolbar {

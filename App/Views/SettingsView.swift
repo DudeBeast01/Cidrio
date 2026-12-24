@@ -275,17 +275,12 @@ private struct LicenseView: View {
 
 /// The gear at the top left, beside Devices.
 struct SettingsButton: View {
-    @State private var show = false
-
     var body: some View {
         Button {
-            show = true
+            AppSheets.shared.open = .settings
         } label: {
             Image(systemName: "gearshape")
         }
         .accessibilityLabel("Settings")
-        .sheet(isPresented: $show) {
-            SettingsView()
-        }
     }
 }
