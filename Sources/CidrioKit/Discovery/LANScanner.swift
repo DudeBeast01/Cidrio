@@ -138,7 +138,8 @@ public enum LANScanner {
         interfaces: [LocalInterface]? = nil,
         timeout: TimeInterval = 0.9,
         maxConcurrent: Int = 64,
-        onProgress: (@Sendable (Double) -> Void)? = nil
+        onProgress: (@Sendable (Double) -> Void)? = nil,
+        onFound: (@Sendable (DiscoveredCider) -> Void)? = nil
     ) async -> [DiscoveredCider] {
         let found = interfaces ?? localInterfaces()
         var targets: [(host: String, port: Int)] = []
@@ -171,7 +172,10 @@ public enum LANScanner {
                     }
                 }
                 for await result in group {
-                    if let result { results.append(result) }
+                    if let result {
+                        results.append(result)
+                        onFound?(result)
+                    }
                 }
             }
             index += batch.count

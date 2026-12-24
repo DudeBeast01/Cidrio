@@ -73,11 +73,20 @@ final class DeviceStore {
         isScanning = true
         scanProgress = 0
         scanNote = nil
-        discovered = []
 
-        let found = await LANScanner.scan(onProgress: { progress in
-            Task { @MainActor in self.scanProgress = progress }
-        })
+        // Last time's results stay up while looking again, so nothing flashes,
+        // and each new computer is shown the moment it answers.
+        let found = await LANScanner.scan(
+            onProgress: { progress in
+                Task { @MainActor in self.scanProgress = progress }
+            },
+            onFound: { computer in
+                Task { @MainActor in
+                    guard self.isScanning, !self.discovered.contains(computer) else { return }
+                    self.discovered.append(computer)
+                }
+            }
+        )
 
         discovered = found
         isScanning = false

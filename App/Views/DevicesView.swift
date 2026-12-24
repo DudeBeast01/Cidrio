@@ -250,53 +250,116 @@ private struct NearbySheet: View {
     @Environment(\.dismiss) private var dismiss
     let onPick: (DiscoveredCider) -> Void
 
+    private var found: [DiscoveredCider] { store.newlyDiscovered }
+
     var body: some View {
         NavigationStack {
             List {
-                ForEach(store.newlyDiscovered) { found in
-                    Button { onPick(found) } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Cider on \(found.host)").foregroundStyle(.primary)
-                                Text(found.needsToken ? "Tap to ask Cider for access" : "Tap to connect")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: found.needsToken ? "lock.open" : "plus.circle")
-                        }
-                    }
+                Section {
+                    header
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                 }
-                if store.isScanning {
-                    HStack(spacing: 12) {
-                        ProgressView(value: store.scanProgress)
-                        Text("Looking\u{2026}").font(.footnote).foregroundStyle(.secondary)
+                if !found.isEmpty {
+                    Section {
+                        ForEach(found) { row($0) }
                     }
-                } else if store.newlyDiscovered.isEmpty {
-                    Text("Nothing found. Cider needs to be open on your computer with its API on, and this phone on the same Wi-Fi.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("On Your Network")
+            .listSectionSpacing(.compact)
+            .animation(.smooth, value: found)
+            .animation(.smooth, value: store.isScanning)
+            .sensoryFeedback(.success, trigger: found.count) { old, new in new > old }
+            .navigationTitle("Find on Network")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
+                    Button(role: .close) { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
+                    Button("Scan Again", systemImage: "arrow.clockwise") {
                         Task { await store.scan() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
                     }
                     .disabled(store.isScanning)
-                    .accessibilityLabel("Scan Again")
                 }
             }
             .task { await store.scan() }
         }
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var header: some View {
+        VStack(spacing: 10) {
+            Image(systemName: headerSymbol)
+                .font(.system(size: 34, weight: .medium))
+                .foregroundStyle(.tint)
+                .frame(width: 72, height: 72)
+                .background(Color.accentColor.opacity(0.14), in: .circle)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.variableColor.iterative, isActive: store.isScanning)
+            Text(headline)
+                .font(.title3.bold())
+                .contentTransition(.opacity)
+            Text(detail)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            // Always takes its space, so the list below doesn't jump.
+            ProgressView(value: store.scanProgress)
+                .frame(width: 160)
+                .opacity(store.isScanning ? 1 : 0)
+                .animation(.linear, value: store.scanProgress)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var headerSymbol: String {
+        if store.isScanning { return "wifi" }
+        return found.isEmpty ? "wifi.exclamationmark" : "checkmark"
+    }
+
+    private var headline: String {
+        if !found.isEmpty { return found.count == 1 ? "Found 1 Computer" : "Found \(found.count) Computers" }
+        return store.isScanning ? "Looking for Cider…" : "No Computers Found"
+    }
+
+    private var detail: String {
+        if !found.isEmpty { return "Tap a computer to add it." }
+        if store.isScanning { return "Keep Cider open on your computer." }
+        return "Check that Cider is open with its API on, and that this iPhone is on the same Wi-Fi."
+    }
+
+    private func row(_ computer: DiscoveredCider) -> some View {
+        Button {
+            onPick(computer)
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "desktopcomputer")
+                    .font(.title3)
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(Color.accentColor.gradient, in: .rect(cornerRadius: 11))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Cider").font(.headline).foregroundStyle(.primary)
+                    Text(computer.port == CiderEndpoint.defaultPort ? computer.host : computer.id)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text(computer.needsToken ? "Pair" : "Connect")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.tint)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 6)
+                    .background(.fill.tertiary, in: .capsule)
+            }
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .transition(.opacity.combined(with: .move(edge: .top)))
     }
 }
 
