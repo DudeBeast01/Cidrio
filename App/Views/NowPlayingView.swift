@@ -119,18 +119,20 @@ struct NowPlayingView: View {
 
     private func titleBlock(size: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            MarqueeText(
-                text: player.nowPlaying?.displayName ?? "Not Playing",
-                font: .system(size: size, weight: .semibold)
-            )
-            HStack(spacing: 6) {
-                if AIPicks.shared.contains(player.nowPlaying) { DJBadge(showsName: true) }
+            HStack(spacing: 7) {
                 MarqueeText(
-                    text: player.nowPlaying?.artistName ?? "Play something in Cider",
-                    font: .system(size: size)
+                    text: player.nowPlaying?.displayName ?? "Not Playing",
+                    font: .system(size: size, weight: .semibold),
+                    hugs: true
                 )
-                .foregroundStyle(.white.opacity(0.6))
+                if AIPicks.shared.contains(player.nowPlaying) { DJBadge(showsName: true) }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            MarqueeText(
+                text: player.nowPlaying?.artistName ?? "Play something in Cider",
+                font: .system(size: size)
+            )
+            .foregroundStyle(.white.opacity(0.6))
         }
     }
 
@@ -496,15 +498,14 @@ struct QueueView: View {
             ArtworkView(artwork: item.attributes?.artwork, pixelSize: 120, cornerRadius: 6)
                 .frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 1) {
-                Text(item.title).lineLimit(1)
+                HStack(spacing: 5) {
+                    Text(item.title).lineLimit(1)
+                    if AIPicks.shared.contains(item) { DJBadge() }
+                }
                 Text(item.attributes?.artistName ?? "")
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(1)
-            }
-            if AIPicks.shared.contains(item) {
-                Spacer()
-                DJBadge()
             }
         }
         .listRowBackground(Color.clear)

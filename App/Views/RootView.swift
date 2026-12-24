@@ -85,17 +85,19 @@ struct MiniPlayer: View {
             // With little room, a long line shows its start and scrolls
             // instead of ending in "\u{2026}".
             VStack(alignment: .leading, spacing: 0) {
-                MarqueeText(
-                    text: player.nowPlaying?.displayName ?? "Not Playing",
-                    font: .system(size: 16, weight: .semibold)
-                )
-                HStack(spacing: 4) {
-                    if AIPicks.shared.contains(player.nowPlaying) { DJBadge() }
+                HStack(spacing: 5) {
                     MarqueeText(
-                        text: player.nowPlaying?.artistName ?? "",
-                        font: .system(size: 16)
+                        text: player.nowPlaying?.displayName ?? "Not Playing",
+                        font: .system(size: 16, weight: .semibold),
+                        hugs: true
                     )
+                    if AIPicks.shared.contains(player.nowPlaying) { DJBadge() }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                MarqueeText(
+                    text: player.nowPlaying?.artistName ?? "",
+                    font: .system(size: 16)
+                )
             }
 
             Button {

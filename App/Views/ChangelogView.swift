@@ -40,7 +40,7 @@ enum Changelog {
                 "Recent searches under the Search field",
                 "Updates: Cidrio checks GitHub for a newer release and hands it to AltStore or SideStore, from Settings",
                 "Siri and Shortcuts: ask what's playing, play or queue music, ask the AI DJ, shuffle, favourite and set the volume",
-                "A redesigned AI DJ, with a card on Home and sparkles on the songs it picked",
+                "A redesigned AI DJ, with sparkles beside the songs it picked",
                 "AI DJ: free on iPhones with Apple Intelligence, or use Claude, ChatGPT or Gemini with your own key",
                 "Choose the Cider API: Auto, V1 or V2",
                 "Siri AI on iOS 27: ask for a song, artist or mood in one sentence",

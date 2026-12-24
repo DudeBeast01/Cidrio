@@ -13,6 +13,8 @@ struct MarqueeText: View {
     var speed: CGFloat = 32
     /// Space between the end of the text and its repeat.
     var gap: CGFloat = 36
+    /// Take only as much width as the text needs, so something can sit right after it.
+    var hugs = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var containerWidth: CGFloat = 0
@@ -29,7 +31,7 @@ struct MarqueeText: View {
             .font(font)
             .lineLimit(1)
             .opacity(0)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: hugs && textWidth > 0 ? textWidth.rounded(.up) : .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { containerWidth = $0 }
             .background {
                 Text(text)

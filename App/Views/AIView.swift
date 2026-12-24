@@ -30,41 +30,40 @@ struct AIView: View {
     }
 
     var body: some View {
+        // Plain system parts (grouped list, large title, glass bars), so the
+        // page looks and behaves like the rest of iOS.
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    hero
-                    request
-                    options
-                    action
-                    if let problem = session.problem {
+            List {
+                requestSection
+                optionsSection
+                if let problem = session.problem {
+                    Section {
                         Label(problem, systemImage: "exclamationmark.triangle")
-                            .font(.subheadline)
                             .foregroundStyle(.red)
                     }
-                    if !session.songs.isEmpty { mix }
-                    Text(footnote)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
                 }
-                .padding()
+                if let progress = session.progress {
+                    Section {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text(progress).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if !session.songs.isEmpty { mixSection }
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("AI DJ")
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                    Button(role: .close) { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        showSettings = true
-                    } label: {
-                        Image(systemName: "key.fill")
-                    }
-                    .accessibilityLabel("AI Settings")
+                    Button("AI Keys", systemImage: "key") { showSettings = true }
                 }
             }
+            .safeAreaBar(edge: .bottom) { actionBar }
             .sheet(isPresented: $showSettings, onDismiss: refresh) {
                 NavigationStack { AISettingsView(showsDone: true) }
             }
@@ -73,29 +72,12 @@ struct AIView: View {
         }
     }
 
-    private var hero: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 34, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 76, height: 76)
-                .background(DJStyle.gradient, in: .circle)
-                .symbolEffect(.pulse, isActive: session.isWorking)
-            Text("What should we play?")
-                .font(.title2.bold())
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var request: some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private var requestSection: some View {
+        Section {
             TextField("A mood, a moment, an artist…", text: $session.prompt, axis: .vertical)
                 .lineLimit(2...4)
                 .focused($typing)
-                .padding(14)
-                .background(.fill.tertiary, in: .rect(cornerRadius: 16))
-            ScrollView(.horizontal, showsIndicators: false) {
+            ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(Self.moods, id: \.self) { mood in
                         Button(mood) { session.prompt = mood }
@@ -104,102 +86,78 @@ struct AIView: View {
                     }
                 }
             }
+            .scrollIndicators(.hidden)
+        } header: {
+            Text("What should we play?")
         }
     }
 
-    private var options: some View {
-        VStack(spacing: 0) {
-            optionRow("DJ") {
-                Picker("DJ", selection: $sourceName) {
-                    ForEach(DJSource.choices) { Text($0.title).tag($0.rawValue) }
-                }
+    private var optionsSection: some View {
+        Section {
+            Picker("DJ", selection: $sourceName) {
+                ForEach(DJSource.choices) { Text($0.title).tag($0.rawValue) }
             }
+            .pickerStyle(.menu)
             if let provider = source.provider {
-                Divider()
-                optionRow("Model") {
+                LabeledContent("Model") {
                     ModelMenu(provider: provider, selection: $model)
+                        .labelsHidden()
                 }
             }
-            Divider()
-            optionRow("Length") {
-                Picker("Length", selection: $count) {
-                    ForEach([5, 10, 15, 20, 25, 30], id: \.self) { Text("\($0) songs").tag($0) }
-                }
+            Picker("Length", selection: $count) {
+                ForEach([5, 10, 15, 20, 25, 30], id: \.self) { Text("\($0) songs").tag($0) }
             }
-        }
-        .padding(.horizontal, 14)
-        .background(.fill.tertiary, in: .rect(cornerRadius: 16))
-    }
-
-    private func optionRow<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack {
-            Text(title)
-            Spacer()
-            content()
-                .pickerStyle(.menu)
-                .labelsHidden()
-        }
-        .frame(minHeight: 48)
-    }
-
-    @ViewBuilder
-    private var action: some View {
-        if let progress = session.progress {
-            VStack(spacing: 10) {
-                ProgressView()
-                Text(progress).foregroundStyle(.secondary)
-                Button("Stop", role: .cancel) { session.stop() }
-                    .buttonStyle(.bordered)
-            }
-            .frame(maxWidth: .infinity)
-        } else {
-            Button {
-                if !hasKey {
-                    showSettings = true
-                } else if let music = player.music {
-                    typing = false
-                    session.make(count: count, source: source, music: music)
-                }
-            } label: {
-                Label(hasKey ? "Make My Mix" : "Add Your \(source.title) Key",
-                      systemImage: hasKey ? "sparkles" : "key.fill")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.glassProminent)
-            .controlSize(.large)
-            .disabled(hasKey && !canMake)
+            .pickerStyle(.menu)
+        } footer: {
+            Text(footnote)
         }
     }
 
-    private var mix: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Your Mix").font(.title3.bold())
-                Text("\(session.title) · \(session.songs.count) songs")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+    private var actionBar: some View {
+        Button {
+            if session.isWorking {
+                session.stop()
+            } else if !hasKey {
+                showSettings = true
+            } else if let music = player.music {
+                typing = false
+                session.make(count: count, source: source, music: music)
             }
+        } label: {
+            Label(actionTitle, systemImage: actionSymbol)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.glassProminent)
+        .controlSize(.large)
+        .disabled(!session.isWorking && hasKey && !canMake)
+        .padding(.horizontal)
+        .padding(.bottom, 8)
+    }
+
+    private var actionTitle: String {
+        if session.isWorking { return "Stop" }
+        return hasKey ? "Make My Mix" : "Add Your \(source.title) Key"
+    }
+
+    private var actionSymbol: String {
+        if session.isWorking { return "stop.fill" }
+        return hasKey ? "sparkles" : "key.fill"
+    }
+
+    private var mixSection: some View {
+        Section {
             if !session.isWorking {
-                HStack(spacing: 12) {
-                    Button {
-                        player.playList(session.songs, shuffled: false, fromDJ: true)
-                        player.showToast("Playing Your Mix")
-                    } label: {
-                        Label("Play", systemImage: "play.fill").frame(maxWidth: .infinity)
-                    }
-                    Button {
-                        player.queueSongs(session.songs, fromDJ: true)
-                    } label: {
-                        Label("Add to Queue", systemImage: "text.append").frame(maxWidth: .infinity)
-                    }
+                Button("Play Mix", systemImage: "play.fill") {
+                    player.playList(session.songs, shuffled: false, fromDJ: true)
+                    player.showToast("Playing Your Mix")
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+                Button("Add to Queue", systemImage: "text.append") {
+                    player.queueSongs(session.songs, fromDJ: true)
+                }
             }
-            LazyVStack(spacing: 12) {
-                ForEach(session.songs) { song in row(song) }
-            }
+            ForEach(session.songs) { song in row(song) }
+        } header: {
+            Text("Your Mix · \(session.songs.count) songs")
         }
     }
 
@@ -217,9 +175,6 @@ struct AIView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-                Spacer()
-                Image(systemName: "play.circle")
-                    .foregroundStyle(.secondary)
             }
             .contentShape(Rectangle())
         }
