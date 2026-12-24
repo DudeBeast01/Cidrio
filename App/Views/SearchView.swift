@@ -40,6 +40,7 @@ struct SearchView: View {
                                     Label(item, systemImage: "clock")
                                         .foregroundStyle(.primary)
                                 }
+                                .darkReadable()
                             }
                         } header: {
                             HStack {
