@@ -436,3 +436,26 @@ final class AITests: XCTestCase {
         XCTAssertEqual(SongMatcher.plain("Beat It (Remastered) "), "beatit")
     }
 }
+
+final class CiderV2Tests: XCTestCase {
+    func testNowPlayingCarriesThePosition() {
+        let json = #"{"data":{"nowPlaying":{"name":"Song","artistName":"Artist"},"time":{"currentTime":45.5}}}"#
+        let song = CiderV2.nowPlaying(Data(json.utf8))
+        XCTAssertEqual(song?.name, "Song")
+        XCTAssertEqual(song?.currentPlaybackTime, 45.5)
+    }
+
+    func testQueuePageUnwrapsTracks() {
+        let json = #"{"data":{"items":[{"track":{"id":"1","type":"songs"}}],"position":0},"meta":{"total":3}}"#
+        let page = CiderV2.queuePage(Data(json.utf8))
+        XCTAssertEqual(page.items.map(\.id), ["1"])
+        XCTAssertEqual(page.total, 3)
+    }
+
+    func testAppleMusicPathKeepsItsEncoding() {
+        XCTAssertEqual(
+            CiderV2.amapiPath("/v1/catalog/au/search?term=a%20b&limit=1"),
+            "/api/v2/amapi/raw/v1/catalog/au/search?term=a%20b&limit=1"
+        )
+    }
+}

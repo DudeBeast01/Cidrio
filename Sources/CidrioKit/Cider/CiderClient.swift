@@ -10,6 +10,7 @@ public enum CiderError: Error, LocalizedError, Equatable, Sendable {
     case badStatus(Int)
     case decoding(String)
     case notCached
+    case needsV2
 
     public var errorDescription: String? {
         switch self {
@@ -25,6 +26,8 @@ public enum CiderError: Error, LocalizedError, Equatable, Sendable {
             return detail
         case .notCached:
             return "Nothing saved for that yet."
+        case .needsV2:
+            return "That needs the V2 connection. Choose Auto or V2 in Settings."
         }
     }
 }
@@ -55,6 +58,10 @@ public enum CiderProbe: Equatable, Sendable {
 public final class CiderClient: @unchecked Sendable {
     public let endpoint: CiderEndpoint
     public var token: String?
+    private let fixedVersion: APIVersion?
+    /// Read each time, so changing the setting applies at once.
+    private var version: APIVersion { fixedVersion ?? .current }
+    private var isV2: Bool { version == .v2 }
 
     private let session: URLSession
     private let cache: ResponseCache?
@@ -71,8 +78,10 @@ public final class CiderClient: @unchecked Sendable {
         endpoint: CiderEndpoint,
         token: String?,
         session: URLSession? = nil,
-        cache: ResponseCache? = nil
+        cache: ResponseCache? = nil,
+        version: APIVersion? = nil
     ) {
+        fixedVersion = version
         self.endpoint = endpoint
         self.token = token
         self.cache = cache
@@ -138,7 +147,7 @@ public final class CiderClient: @unchecked Sendable {
     /// A quick reachability check, cheap enough to run against many hosts.
     public func probe() async -> CiderProbe {
         do {
-            try await send("GET", "\(Self.playback)/active", timeout: 3)
+            try await send("GET", isV2 ? "/api/v2/playback/state" : "\(Self.playback)/active", timeout: 3)
             return .ready
         } catch CiderError.unauthorized {
             return .needsToken
@@ -148,6 +157,10 @@ public final class CiderClient: @unchecked Sendable {
     }
 
     public func nowPlaying() async throws -> MediaAttributes? {
+        if isV2 {
+            let (data, _) = try await send("GET", "/api/v2/playback")
+            return CiderV2.nowPlaying(data)
+        }
         let (data, status) = try await send("GET", "\(Self.playback)/now-playing")
         if status == 204 || data.isEmpty { return nil }
         return NowPlayingParser.parse(data)
@@ -155,11 +168,19 @@ public final class CiderClient: @unchecked Sendable {
 
     // MARK: - Transport controls
 
-    public func playPause() async throws { try await command("playpause") }
-    public func play() async throws { try await command("play") }
+    public func playPause() async throws {
+        if isV2 { try await send("POST", "/api/v2/playback/toggle") } else { try await command("playpause") }
+    }
+    public func play() async throws {
+        if isV2 { try await send("POST", "/api/v2/playback/play") } else { try await command("play") }
+    }
 
     /// Whether Cider is playing right now, or nil if it didn't say.
     public func isPlaying() async throws -> Bool? {
+        if isV2 {
+            let (data, _) = try await send("GET", "/api/v2/playback/state")
+            return (CiderV2.payload(data)?["state"] as? String).map { $0 == "playing" }
+        }
         let (data, _) = try await send("GET", "\(Self.playback)/is-playing")
         guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         for key in ["is_playing", "isPlaying", "playing"] {
@@ -167,63 +188,113 @@ public final class CiderClient: @unchecked Sendable {
         }
         return nil
     }
-    public func next() async throws { try await command("next") }
-    public func previous() async throws { try await command("previous") }
+    public func next() async throws {
+        if isV2 { try await send("POST", "/api/v2/playback/next") } else { try await command("next") }
+    }
+
+    public func previous() async throws {
+        if isV2 { try await send("POST", "/api/v2/playback/previous") } else { try await command("previous") }
+    }
 
     public func seek(to seconds: Double) async throws {
-        try await command("seek", body: ["position": max(0, seconds)])
+        let body = ["position": max(0, seconds)]
+        if isV2 { try await send("POST", "/api/v2/playback/seek", body: body) } else { try await command("seek", body: body) }
     }
 
     public func volume() async throws -> Double? {
-        let (data, _) = try await send("GET", "\(Self.playback)/volume")
+        let (data, _) = try await send("GET", isV2 ? "/api/v2/audio/volume" : "\(Self.playback)/volume")
+        if isV2 { return (CiderV2.payload(data)?["volume"] as? NSNumber)?.doubleValue }
         return JSONValue.firstNumber(in: data, preferredKeys: ["volume", "value"])
     }
 
     public func setVolume(_ value: Double) async throws {
-        try await command("volume", body: ["volume": min(1, max(0, value))])
+        let body = ["volume": min(1, max(0, value))]
+        if isV2 { try await send("PATCH", "/api/v2/audio/volume", body: body) } else { try await command("volume", body: body) }
     }
 
     public func shuffleMode() async throws -> Int? {
+        if isV2 {
+            let (data, _) = try await send("GET", "/api/v2/playback/shuffle")
+            return (CiderV2.payload(data)?["enabled"] as? Bool).map { $0 ? 1 : 0 }
+        }
         let (data, _) = try await send("GET", "\(Self.playback)/shuffle-mode")
         return JSONValue.firstNumber(in: data, preferredKeys: ["value", "shuffleMode"]).flatMap { Int(finite: $0) }
     }
 
     public func repeatMode() async throws -> Int? {
+        if isV2 {
+            let (data, _) = try await send("GET", "/api/v2/playback/repeat")
+            return (CiderV2.payload(data)?["mode"] as? String).flatMap(CiderV2.repeatNumber)
+        }
         let (data, _) = try await send("GET", "\(Self.playback)/repeat-mode")
         return JSONValue.firstNumber(in: data, preferredKeys: ["value", "repeatMode"]).flatMap { Int(finite: $0) }
     }
 
-    public func toggleShuffle() async throws { try await command("toggle-shuffle") }
-    public func toggleRepeat() async throws { try await command("toggle-repeat") }
+    public func toggleShuffle() async throws {
+        if isV2 { try await send("POST", "/api/v2/playback/shuffle/toggle") } else { try await command("toggle-shuffle") }
+    }
 
-    public func addToLibrary() async throws { try await command("add-to-library") }
+    public func toggleRepeat() async throws {
+        if isV2 { try await send("POST", "/api/v2/playback/repeat/toggle") } else { try await command("toggle-repeat") }
+    }
+
+    public func addToLibrary() async throws {
+        if isV2 {
+            try await send("POST", "/api/v2/library/now-playing/add")
+        } else {
+            try await command("add-to-library")
+        }
+    }
 
     /// -1 dislike, 0 clear, 1 love.
     public func setRating(_ rating: Int) async throws {
-        try await command("set-rating", body: ["rating": rating])
+        let body = ["rating": rating]
+        if isV2 {
+            try await send("PUT", "/api/v2/library/now-playing/rating", body: body)
+        } else {
+            try await command("set-rating", body: body)
+        }
     }
 
     // MARK: - Playing things
 
+    /// The same body goes to either API; only the path differs.
+    private func play(_ v1: String, _ v2: String, body: [String: String]) async throws {
+        if isV2 { try await send("POST", "/api/v2/\(v2)", body: body) } else { try await command(v1, body: body) }
+    }
+
     public func playItem(type: String, id: String) async throws {
-        try await command("play-item", body: ["type": type, "id": id])
+        try await play("play-item", "playback/play-item", body: ["type": type, "id": id])
     }
 
     public func playItem(href: String) async throws {
-        try await command("play-item-href", body: ["href": href])
+        try await play("play-item-href", "playback/play-href", body: ["href": href])
     }
 
     public func playNext(type: String, id: String) async throws {
-        try await command("play-next", body: ["type": type, "id": id])
+        try await play("play-next", "queue/add-next", body: ["type": type, "id": id])
     }
 
     public func playLater(type: String, id: String) async throws {
-        try await command("play-later", body: ["type": type, "id": id])
+        try await play("play-later", "queue/add-later", body: ["type": type, "id": id])
     }
 
     // MARK: - Queue
 
     public func queue() async throws -> [AMResource] {
+        if isV2 {
+            var items: [AMResource] = []
+            var offset = 0
+            var total = 0
+            repeat {
+                let (data, _) = try await send("GET", "/api/v2/queue?offset=\(offset)&limit=200", timeout: 10)
+                let page = CiderV2.queuePage(data)
+                items += page.items
+                total = page.total
+                offset += 200
+            } while offset < min(total, 1000)
+            return items
+        }
         let (data, status) = try await send("GET", "\(Self.playback)/queue", timeout: 10)
         if status == 204 || data.isEmpty { return [] }
         return QueueParser.parse(data)
@@ -233,13 +304,19 @@ public final class CiderClient: @unchecked Sendable {
     /// isn't there (an older Cider, or a token without the queue scope), this
     /// falls back to the v1 call, whose positions the app shifts by `queueIndexBase`.
     public func moveQueueItem(from source: Int, to destination: Int) async throws {
-        do {
+        if isV2 {
             try await send("POST", "/api/v2/queue/move", body: ["from": source, "to": destination])
             return
-        } catch CiderError.badStatus(let code) where code == 404 || code == 405 {
-            DiagnosticLog.shared.add("Queue move: v2 not available, using v1")
-        } catch CiderError.unauthorized {
-            DiagnosticLog.shared.add("Queue move: v2 refused the token, using v1")
+        }
+        if version == .auto {
+            do {
+                try await send("POST", "/api/v2/queue/move", body: ["from": source, "to": destination])
+                return
+            } catch CiderError.badStatus(let code) where code == 404 || code == 405 {
+                DiagnosticLog.shared.add("Queue move: v2 not available, using v1")
+            } catch CiderError.unauthorized {
+                DiagnosticLog.shared.add("Queue move: v2 refused the token, using v1")
+            }
         }
         let payload: [String: Any] = [
             "startIndex": source + Self.queueIndexBase,
@@ -250,13 +327,19 @@ public final class CiderClient: @unchecked Sendable {
     }
 
     public func removeQueueItem(at index: Int) async throws {
-        do {
+        if isV2 {
             try await send("DELETE", "/api/v2/queue/items/\(index)")
             return
-        } catch CiderError.badStatus(let code) where code == 404 || code == 405 {
-            DiagnosticLog.shared.add("Queue remove: v2 not available, using v1")
-        } catch CiderError.unauthorized {
-            DiagnosticLog.shared.add("Queue remove: v2 refused the token, using v1")
+        }
+        if version == .auto {
+            do {
+                try await send("DELETE", "/api/v2/queue/items/\(index)")
+                return
+            } catch CiderError.badStatus(let code) where code == 404 || code == 405 {
+                DiagnosticLog.shared.add("Queue remove: v2 not available, using v1")
+            } catch CiderError.unauthorized {
+                DiagnosticLog.shared.add("Queue remove: v2 refused the token, using v1")
+            }
         }
         try await command("queue/remove-by-index", body: ["index": index + Self.queueIndexBase])
     }
@@ -266,6 +349,7 @@ public final class CiderClient: @unchecked Sendable {
     /// Reads crossfade, Automix, Atmos, Listening Mode and the Smart Queue
     /// Optimizer. Anything Cider doesn't answer is left nil.
     public func audioSettings() async throws -> AudioSettings {
+        if version == .v1 { throw CiderError.needsV2 }
         var result = AudioSettings()
         var firstError: Error?
 
@@ -355,6 +439,10 @@ public final class CiderClient: @unchecked Sendable {
     }
 
     private func fetchAmapi(_ path: String) async throws -> Data {
+        if isV2 {
+            let (data, _) = try await send("GET", CiderV2.amapiPath(path), timeout: 20)
+            return data
+        }
         let (data, _) = try await send("POST", "/api/v1/amapi/run-v3", body: ["path": path], timeout: 20)
         return data
     }

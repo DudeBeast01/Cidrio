@@ -41,6 +41,7 @@ enum Changelog {
                 "Updates: Cidrio checks GitHub for a newer release and hands it to AltStore or SideStore, from Settings",
                 "Siri and Shortcuts: ask what's playing, play or queue music, ask the AI DJ, shuffle, favourite and set the volume",
                 "AI DJ: free on iPhones with Apple Intelligence, or use Claude, ChatGPT or Gemini with your own key",
+                "Choose the Cider API: Auto, V1 or V2",
                 "Siri AI on iOS 27: ask for a song, artist or mood in one sentence",
                 "Song Info, Go to Album and Go to Artist in the player menu",
                 "The Now Playing card on the Lock Screen and a Home Screen widget in small and medium sizes",

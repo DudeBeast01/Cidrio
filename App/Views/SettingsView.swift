@@ -4,6 +4,8 @@ import CidrioKit
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(DeviceStore.self) private var devices
+    @Environment(PlayerStore.self) private var player
+    @AppStorage(APIVersion.storageKey) private var apiVersion = APIVersion.auto.rawValue
     @Bindable private var settings = AppSettings.shared
 
     @State private var showWelcome = false
@@ -61,10 +63,13 @@ struct SettingsView: View {
 
                 Section {
                     Toggle("Reconnect Automatically", isOn: $settings.autoReconnect)
+                    Picker("Cider API", selection: $apiVersion) {
+                        ForEach(APIVersion.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
                 } header: {
                     Text("Connection")
                 } footer: {
-                    Text("Connects to the last computer you used when Cidrio opens. \(devices.devices.count) saved.")
+                    Text("Connects to the last computer you used when Cidrio opens. \(devices.devices.count) saved. Keep Cider API on Auto unless something isn't working. V1 has no audio settings; V2 needs Cider 4.1.")
                 }
 
                 Section {
@@ -151,6 +156,10 @@ struct SettingsView: View {
                     ResponseCache.shared.clear()
                     cacheSize = ArtworkLoader.shared.diskUsageText
                 }
+            }
+            .onChange(of: apiVersion) {
+                // Reconnect so everything is read again through the chosen API.
+                if let device = player.device { player.connect(to: device) }
             }
             .fullScreenCover(isPresented: $showWelcome) {
                 OnboardingView { showWelcome = false }
