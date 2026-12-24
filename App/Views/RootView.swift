@@ -8,6 +8,8 @@ struct RootView: View {
     @State private var selection: RootTab = .home
     @Bindable private var settings = AppSettings.shared
 
+    private var contentTint: Color { settings.activeTheme.tintOverride ?? Color.accentColor }
+
     enum RootTab: Hashable { case home, new, radio, library, search }
 
     var body: some View {
@@ -18,22 +20,25 @@ struct RootView: View {
         // the tab rebuild in the middle of the bar's animation.
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house.fill", value: RootTab.home) {
-                HomeView()
+                HomeView().tint(contentTint)
             }
             Tab("New", systemImage: "square.grid.2x2.fill", value: RootTab.new) {
-                NewView()
+                NewView().tint(contentTint)
             }
             Tab("Radio", systemImage: "dot.radiowaves.left.and.right", value: RootTab.radio) {
-                RadioView()
+                RadioView().tint(contentTint)
             }
             Tab("Library", systemImage: "music.note.square.stack.fill", value: RootTab.library) {
-                LibraryView()
+                LibraryView().tint(contentTint)
             }
             Tab("Search", systemImage: "magnifyingglass", value: RootTab.search, role: .search) {
-                SearchView()
+                SearchView().tint(contentTint)
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // The selected tab stays blue. Each screen above sets its own tint, so
+        // the blue doesn't spread to them.
+        .tint(settings.activeTheme.tintOverride ?? Color.blue)
         .overlay(alignment: .top) {
             if let toast = player.toast {
                 Text(toast)
