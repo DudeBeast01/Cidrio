@@ -72,6 +72,11 @@ final class PlayerStore {
         connect(to: active)
     }
 
+    /// Picks up a new name for the connected computer without reconnecting.
+    func renamed(_ endpoint: CiderEndpoint) {
+        if device?.id == endpoint.id { device = endpoint }
+    }
+
     func connect(to endpoint: CiderEndpoint) {
         disconnect()
         device = endpoint

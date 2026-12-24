@@ -11,6 +11,8 @@ final class DeviceStore {
     private(set) var isScanning = false
     private(set) var scanProgress = 0.0
     private(set) var scanNote: String?
+    /// A computer just added, waiting for the person to give it a name.
+    var needsName: CiderEndpoint?
 
     init() {
         devices = DeviceVault.loadDevices()
@@ -21,7 +23,9 @@ final class DeviceStore {
     }
 
     /// Adds or updates a computer and remembers it as the active one.
-    func save(_ endpoint: CiderEndpoint, token: String?) {
+    func save(_ endpoint: CiderEndpoint, token: String?, askName: Bool = true) {
+        let isNew = !devices.contains { $0.id == endpoint.id }
+        if isNew && askName { needsName = endpoint }
         if let index = devices.firstIndex(where: { $0.id == endpoint.id }) {
             devices[index] = endpoint
         } else {
@@ -30,6 +34,15 @@ final class DeviceStore {
         DeviceVault.saveDevices(devices)
         DeviceVault.setToken(token, for: endpoint.id)
         DeviceVault.activeID = endpoint.id
+    }
+
+    /// Changes only the name, leaving the token and active computer alone.
+    func rename(_ endpoint: CiderEndpoint, to name: String) -> CiderEndpoint? {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, let index = devices.firstIndex(where: { $0.id == endpoint.id }) else { return nil }
+        devices[index].name = name
+        DeviceVault.saveDevices(devices)
+        return devices[index]
     }
 
     func remove(_ endpoint: CiderEndpoint) {

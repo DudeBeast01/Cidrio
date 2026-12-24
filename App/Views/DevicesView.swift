@@ -20,6 +20,9 @@ struct DevicesView: View {
     /// Set when the person picks "Enter an Access Token Instead", and acted on
     /// once the pairing sheet has finished closing.
     @State private var manualEntry: DiscoveredCider?
+    /// The newly added computer the name popup is about.
+    @State private var naming: CiderEndpoint?
+    @State private var newName = ""
 
     var body: some View {
         NavigationStack {
@@ -73,7 +76,7 @@ struct DevicesView: View {
                     .accessibilityLabel("Add a Computer")
                 }
             }
-            .sheet(item: $editing) { draft in
+            .sheet(item: $editing, onDismiss: askForName) { draft in
                 AddDeviceView(draft: draft)
             }
             .sheet(isPresented: $showNearby, onDismiss: {
@@ -81,6 +84,7 @@ struct DevicesView: View {
                     nearbyChoice = nil
                     choose(found)
                 }
+                askForName()
             }) {
                 NearbySheet { found in
                     nearbyChoice = found
@@ -92,6 +96,7 @@ struct DevicesView: View {
                     manualEntry = nil
                     editing = AddDeviceView.Draft(host: found.host, port: found.port)
                 }
+                askForName()
             }) { found in
                 PairingSheet(found: found) { manualEntry = found }
             }
@@ -105,7 +110,28 @@ struct DevicesView: View {
                     editing = AddDeviceView.Draft(payload: payload)
                 }
             }
+            .alert("Name This Computer", isPresented: Binding(
+                get: { naming != nil },
+                set: { if !$0 { naming = nil } }
+            ), presenting: naming) { device in
+                TextField("Name", text: $newName)
+                Button("Save") {
+                    if let renamed = store.rename(device, to: newName) { player.renamed(renamed) }
+                }
+                Button("Skip", role: .cancel) {}
+            } message: { device in
+                Text("Choose a friendly name for \(device.host), like Study PC.")
+            }
         }
+    }
+
+    /// Shows the name popup once whichever sheet added the computer has closed.
+    /// The field starts empty, so Skip or a blank name keeps the default.
+    private func askForName() {
+        guard editing == nil, pairing == nil, let device = store.needsName else { return }
+        store.needsName = nil
+        newName = ""
+        naming = device
     }
 
     // MARK: - Rows
@@ -424,7 +450,12 @@ struct AddDeviceView: View {
 
     private func save() {
         guard let endpoint else { return }
-        store.save(endpoint, token: draft.token.isEmpty ? nil : draft.token)
+        // No popup when a name was already typed here.
+        store.save(
+            endpoint,
+            token: draft.token.isEmpty ? nil : draft.token,
+            askName: draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        )
         player.connect(to: endpoint)
         dismiss()
     }
