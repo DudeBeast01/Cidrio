@@ -300,30 +300,73 @@ public final class CiderClient: @unchecked Sendable {
         return QueueParser.parse(data)
     }
 
-    /// Cider 4.1's v2 API takes plain 0-based queue positions. When that
-    /// isn't there (an older Cider, or a token without the queue scope), this
-    /// falls back to the v1 call, whose positions the app shifts by `queueIndexBase`.
-    public func moveQueueItem(from source: Int, to destination: Int) async throws {
-        if isV2 {
-            try await send("POST", "/api/v2/queue/move", body: ["from": source, "to": destination])
-            return
-        }
-        if version == .auto {
+    /// Moves a song and checks that Cider really did it. `source` and
+    /// `destination` are positions in the list on screen; the ids find the
+    /// same songs in Cider's own list, whose numbering can differ. V2 is tried
+    /// first (unless V1 is chosen), then V1 if nothing changed.
+    /// Returns false when Cider's queue stayed the same.
+    @discardableResult
+    public func moveQueueItem(
+        from source: Int,
+        to destination: Int,
+        moving: String? = nil,
+        target: String? = nil
+    ) async throws -> Bool {
+        var ways: [Bool] = []
+        if version != .v1 { ways.append(true) }
+        if version != .v2 { ways.append(false) }
+
+        var failure: Error?
+        var answered = false
+        for useV2 in ways {
+            let name = useV2 ? "v2" : "v1"
             do {
-                try await send("POST", "/api/v2/queue/move", body: ["from": source, "to": destination])
-                return
-            } catch CiderError.badStatus(let code) where code == 404 || code == 405 {
-                DiagnosticLog.shared.add("Queue move: v2 not available, using v1")
-            } catch CiderError.unauthorized {
-                DiagnosticLog.shared.add("Queue move: v2 refused the token, using v1")
+                let before = try await queueIDs(v2: useV2)
+                let from = QueueIndex.find(moving, in: before, near: source)
+                let to = QueueIndex.find(target, in: before, near: destination)
+                DiagnosticLog.shared.add("Queue move (\(name)): \(source)>\(destination) on screen, \(from)>\(to) of \(before.count) in Cider")
+                if useV2 {
+                    try await send("POST", "/api/v2/queue/move", body: ["from": from, "to": to])
+                } else {
+                    try await command("queue/move-to-position", body: [
+                        "startIndex": from + Self.queueIndexBase,
+                        "destinationIndex": to + Self.queueIndexBase,
+                        "returnQueue": false,
+                    ])
+                }
+                answered = true
+                // Give Cider a moment; some moves take a little to show.
+                for _ in 0..<3 {
+                    try await Task.sleep(nanoseconds: 400_000_000)
+                    if try await queueIDs(v2: useV2) != before { return true }
+                }
+                DiagnosticLog.shared.add("Queue move (\(name)): Cider accepted it but the queue didn't change")
+            } catch let error as CiderError {
+                DiagnosticLog.shared.add("Queue move (\(name)) failed: \(error.localizedDescription)")
+                failure = error
             }
         }
-        let payload: [String: Any] = [
-            "startIndex": source + Self.queueIndexBase,
-            "destinationIndex": destination + Self.queueIndexBase,
-            "returnQueue": false,
-        ]
-        try await command("queue/move-to-position", body: payload)
+        if !answered, let failure { throw failure }
+        return false
+    }
+
+    /// Every entry in Cider's queue, in order. Entries are never skipped, so
+    /// positions here are Cider's positions.
+    private func queueIDs(v2: Bool) async throws -> [String] {
+        if v2 {
+            var ids: [String] = []
+            var offset = 0
+            var total = 0
+            repeat {
+                let (data, _) = try await send("GET", "/api/v2/queue?offset=\(offset)&limit=200", timeout: 10)
+                ids += QueueIndex.v2IDs(data)
+                total = CiderV2.queuePage(data).total
+                offset += 200
+            } while offset < min(total, 1000)
+            return ids
+        }
+        let (data, _) = try await send("GET", "\(Self.playback)/queue", timeout: 10)
+        return QueueIndex.v1IDs(data)
     }
 
     public func removeQueueItem(at index: Int) async throws {

@@ -459,3 +459,12 @@ final class CiderV2Tests: XCTestCase {
         )
     }
 }
+
+final class QueueIndexTests: XCTestCase {
+    func testKeepsCiderPositionsAndPicksTheNearestCopy() {
+        let ids = QueueIndex.v1IDs(Data(#"[{"id":"a"},{"other":1},{"id":"b"},{"id":"a"}]"#.utf8))
+        XCTAssertEqual(ids, ["a", "", "b", "a"])
+        XCTAssertEqual(QueueIndex.find("a", in: ids, near: 2), 3)
+        XCTAssertEqual(QueueIndex.find("zz", in: ids, near: 1), 1)
+    }
+}

@@ -421,19 +421,20 @@ final class PlayerStore {
         let from = offset + source
         let to = offset + destination
         guard queue.indices.contains(from), queue.indices.contains(to), from != to else { return }
+        let target = queue[to].id
         let item = queue.remove(at: from)
         queue.insert(item, at: to)
         pendingQueueEdits += 1
         guard let client else { return }
         Task {
             do {
-                try await client.moveQueueItem(from: from, to: to)
+                let moved = try await client.moveQueueItem(from: from, to: to, moving: item.id, target: target)
+                if !moved { showToast("Cider Didn't Move That Song") }
             } catch {
                 lastError = error.localizedDescription
+                showToast("Couldn't Move That Song")
             }
-            // Cider needs a moment to apply the move; then trust its own order
-            // so the list matches what will really play (also when shuffled).
-            try? await Task.sleep(nanoseconds: 600_000_000)
+            // Trust Cider's own order so the list matches what will really play.
             pendingQueueEdits -= 1
             await refreshQueue()
         }
