@@ -45,6 +45,8 @@ struct DevicesView: View {
                     } description: {
                         Text("Tap the plus to find Cider on your network, scan a QR code or type an address.")
                     }
+                    // Hidden under Find on Network, where it showed through.
+                    .opacity(showNearby ? 0 : 1)
                 }
             }
             .navigationTitle("My Computers")
@@ -249,6 +251,7 @@ struct DevicesView: View {
 private struct NearbySheet: View {
     @Environment(DeviceStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     let onPick: (DiscoveredCider) -> Void
 
     private var found: [DiscoveredCider] { store.newlyDiscovered }
@@ -294,7 +297,7 @@ private struct NearbySheet: View {
         VStack(spacing: 10) {
             Image(systemName: headerSymbol)
                 .font(.system(size: 34, weight: .medium))
-                .foregroundStyle(.tint)
+                .foregroundStyle(scheme == .dark ? AnyShapeStyle(Color.white) : AnyShapeStyle(.tint))
                 .frame(width: 72, height: 72)
                 .background(Color.accentColor.opacity(0.14), in: .circle)
                 .contentTransition(.symbolEffect(.replace))
