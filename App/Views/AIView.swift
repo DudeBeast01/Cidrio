@@ -5,6 +5,7 @@ import CidrioKit
 struct AIView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
 
     @AppStorage("cidrio.ai.provider") private var sourceName = DJSource.current.rawValue
     @AppStorage("cidrio.ai.count") private var count = 15
@@ -78,7 +79,15 @@ struct AIView: View {
 
     private var requestSection: some View {
         Section {
-            TextField("A mood, a moment, an artist…", text: $session.prompt, axis: .vertical)
+            TextField(
+                "What should we play?",
+                text: $session.prompt,
+                // Brighter than the usual placeholder in dark mode.
+                prompt: scheme == .dark
+                    ? Text("A mood, a moment, an artist…").foregroundStyle(Color.white.opacity(0.6))
+                    : Text("A mood, a moment, an artist…"),
+                axis: .vertical
+            )
                 .lineLimit(2...4)
                 .focused($typing)
             ScrollView(.horizontal) {
@@ -89,10 +98,12 @@ struct AIView: View {
                             .buttonBorderShape(.capsule)
                     }
                 }
+                .darkReadable()
             }
             .scrollIndicators(.hidden)
         } header: {
             Text("What should we play?")
+                .foregroundStyle(scheme == .dark ? Color.white : Color.secondary)
         }
     }
 
@@ -114,6 +125,7 @@ struct AIView: View {
             .pickerStyle(.menu)
         } footer: {
             Text(footnote)
+                .foregroundStyle(scheme == .dark ? Color.white.opacity(0.7) : Color.secondary)
         }
     }
 
@@ -123,6 +135,10 @@ struct AIView: View {
                 session.stop()
             } else if !hasKey {
                 showSettings = true
+            } else if player.music == nil {
+                AppSheets.shared.open = .devices
+            } else if session.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                typing = true
             } else if let music = player.music {
                 typing = false
                 session.make(count: count, source: source, music: music)
@@ -133,7 +149,7 @@ struct AIView: View {
         }
         .buttonStyle(.glassProminent)
         .controlSize(.large)
-        .disabled(!session.isWorking && hasKey && !canMake)
+        .disabled(scheme != .dark && !session.isWorking && hasKey && !canMake)
         .padding(.horizontal)
         .padding(.bottom, 8)
     }

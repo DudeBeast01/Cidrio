@@ -168,6 +168,7 @@ struct DevicesView: View {
             }
             .contentShape(Rectangle())
         }
+        .darkReadable()
         .swipeActions {
             Button(role: .destructive) {
                 delete(device)
@@ -359,6 +360,7 @@ private struct NearbySheet: View {
             .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
+        .darkReadable()
         .transition(.opacity.combined(with: .move(edge: .top)))
     }
 }
