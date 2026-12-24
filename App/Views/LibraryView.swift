@@ -322,10 +322,11 @@ private struct SongsPlayRow: View {
         Button(action: action) {
             Label(title, systemImage: symbol)
                 .font(.headline)
-                .foregroundStyle(Color.accentColor)
+                // Solid black in light mode, solid white in dark.
+                .foregroundStyle(Color(.systemBackground))
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
-                .background(.primary.opacity(0.12), in: .rect(cornerRadius: 14, style: .continuous))
+                .background(Color.primary, in: .capsule)
         }
         .buttonStyle(.plain)
     }

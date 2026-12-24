@@ -170,7 +170,6 @@ struct DevicesView: View {
             }
             .contentShape(Rectangle())
         }
-        .darkReadable()
         .swipeActions {
             Button(role: .destructive) {
                 delete(device)
@@ -182,7 +181,7 @@ struct DevicesView: View {
             } label: {
                 Label("Edit", systemImage: "pencil")
             }
-            .tint(.blue)
+            .tint(.gray)
         }
         .contextMenu {
             if isActive, player.isConnected {
@@ -343,7 +342,7 @@ private struct NearbySheet: View {
             HStack(spacing: 14) {
                 Image(systemName: "desktopcomputer")
                     .font(.title3)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Accent.onFill)
                     .frame(width: 44, height: 44)
                     .background(Color.accentColor.gradient, in: .rect(cornerRadius: 11))
                 VStack(alignment: .leading, spacing: 2) {
@@ -363,7 +362,6 @@ private struct NearbySheet: View {
             .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
-        .darkReadable()
         .transition(.opacity.combined(with: .move(edge: .top)))
     }
 }
@@ -449,6 +447,7 @@ struct AddDeviceView: View {
                     TextField("Port", text: $draft.port)
                         .keyboardType(.numberPad)
                     Toggle("Secure connection (https)", isOn: $draft.useTLS)
+                        .tint(Accent.switchTint)
                 }
 
                 Section {

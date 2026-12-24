@@ -37,8 +37,11 @@ struct SettingsView: View {
 
                 Section("Playback") {
                     Toggle("Haptics", isOn: $settings.hapticsEnabled)
+                        .tint(Accent.switchTint)
                     Toggle("Keep Screen On in Player", isOn: $settings.keepScreenAwake)
+                        .tint(Accent.switchTint)
                     Toggle("Show Lossless Badge", isOn: $settings.showQualityBadge)
+                        .tint(Accent.switchTint)
                 }
 
                 Section {
@@ -55,6 +58,7 @@ struct SettingsView: View {
 
                 Section {
                     Toggle("Lock Screen Controls", isOn: $settings.lockScreenControls)
+                        .tint(Accent.switchTint)
                 } header: {
                     Text("Lock Screen")
                 } footer: {
@@ -63,6 +67,7 @@ struct SettingsView: View {
 
                 Section {
                     Toggle("Reconnect Automatically", isOn: $settings.autoReconnect)
+                        .tint(Accent.switchTint)
                     Picker("Cider API", selection: $apiVersion) {
                         ForEach(APIVersion.allCases) { Text($0.title).tag($0.rawValue) }
                     }

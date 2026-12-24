@@ -45,6 +45,7 @@ struct AudioSettingsView: View {
         if settings.crossfade != nil {
             Section {
                 Toggle("Crossfade", isOn: flag(\.crossfade) { try await $0.setCrossfade(enabled: $1) })
+                    .tint(Accent.switchTint)
                 if settings.crossfade == true, let seconds = settings.crossfadeSeconds {
                     Stepper(value: secondsBinding(seconds), in: 1...12, step: 1) {
                         LabeledContent("Length", value: "\(Int(seconds)) s")
@@ -58,6 +59,7 @@ struct AudioSettingsView: View {
         if settings.automix != nil {
             Section {
                 Toggle("Automix", isOn: flag(\.automix) { try await $0.setAutomix(enabled: $1) })
+                    .tint(Accent.switchTint)
             } footer: {
                 Text("DJ-style transitions between songs.")
             }
@@ -66,6 +68,7 @@ struct AudioSettingsView: View {
         if settings.atmos != nil {
             Section {
                 Toggle("Dolby Atmos", isOn: flag(\.atmos) { try await $0.setAtmos(enabled: $1) })
+                    .tint(Accent.switchTint)
             }
         }
 
@@ -89,6 +92,7 @@ struct AudioSettingsView: View {
                 Toggle("Smart Queue Optimizer", isOn: flag(\.smartQueue) { client, _ in
                     try await client.toggleSmartQueue()
                 })
+                    .tint(Accent.switchTint)
             } footer: {
                 Text("Reorders upcoming songs for smoother transitions. Needs Automix on.")
             }

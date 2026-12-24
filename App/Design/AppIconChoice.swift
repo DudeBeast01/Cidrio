@@ -95,7 +95,7 @@ struct AppIconsView: View {
                     if icon == selected {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.title3)
-                            .foregroundStyle(.white, Color.accentColor)
+                            .foregroundStyle(Accent.onFill, Color.accentColor)
                             .padding(6)
                     }
                 }

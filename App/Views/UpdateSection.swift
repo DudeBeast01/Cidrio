@@ -41,6 +41,7 @@ struct UpdateSection: View {
                 }
             }
             Toggle("Check Automatically", isOn: $settings.autoUpdateCheck)
+                .tint(Accent.switchTint)
         } header: {
             Text("Updates")
         } footer: {

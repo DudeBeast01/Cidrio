@@ -25,11 +25,6 @@ struct AIView: View {
         return DJSource.choices.contains(saved) ? saved : DJSource.current
     }
 
-    private var canMake: Bool {
-        hasKey && player.music != nil
-            && !session.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
     var body: some View {
         // Plain system parts (grouped list, large title, glass bars), so the
         // page looks and behaves like the rest of iOS.
@@ -98,7 +93,6 @@ struct AIView: View {
                             .buttonBorderShape(.capsule)
                     }
                 }
-                .darkReadable()
             }
             .scrollIndicators(.hidden)
         } header: {
@@ -145,11 +139,11 @@ struct AIView: View {
             }
         } label: {
             Label(actionTitle, systemImage: actionSymbol)
+                .foregroundStyle(Accent.onFill)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
         .controlSize(.large)
-        .disabled(scheme != .dark && !session.isWorking && hasKey && !canMake)
         .padding(.horizontal)
         .padding(.bottom, 8)
     }

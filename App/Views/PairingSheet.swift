@@ -45,9 +45,11 @@ struct PairingSheet: View {
                     Text(message)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                    Button("Try Again") {
+                    Button {
                         phase = .waiting
                         attempt += 1
+                    } label: {
+                        Text("Try Again").foregroundStyle(Accent.onFill)
                     }
                     .buttonStyle(.borderedProminent)
                     .padding(.top, 8)

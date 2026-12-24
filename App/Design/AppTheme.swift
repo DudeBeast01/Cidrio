@@ -39,7 +39,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
 
     var accent: Color {
         switch self {
-        case .cidrio: Color(hex: "0A84FF")
+        case .cidrio: Color.primary
         case .christmas: Color(hex: "FF4D5E")
         case .beach: Color(hex: "00A9B5")
         case .future: Color(hex: "FF3DCB")

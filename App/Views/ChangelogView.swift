@@ -43,6 +43,7 @@ enum Changelog {
                 "A redesigned AI DJ, with sparkles beside the songs it picked",
                 "AI DJ: free on iPhones with Apple Intelligence, or use Claude, ChatGPT or Gemini with your own key",
                 "Choose the Cider API: Auto, V1 or V2",
+                "Black and white in place of blue, like Apple Music, with round Play and Shuffle buttons",
                 "Easier to read in dark mode",
                 "Menus stay open when you change a setting, and queue rows slide smoothly",
                 "A smoother Find on Network screen that shows computers as soon as they answer",
@@ -172,6 +173,7 @@ private struct ChangelogDetail: View {
                         } label: {
                             Label("See the code changes", systemImage: "arrow.up.right.square")
                                 .bold()
+                                .foregroundStyle(Accent.onFill)
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)

@@ -85,6 +85,7 @@ struct OnboardingView: View {
             } label: {
                 Text(page < pages.count - 1 ? "Continue" : "Get Started")
                     .font(.headline)
+                    .foregroundStyle(Accent.onFill)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
             }

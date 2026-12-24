@@ -509,6 +509,7 @@ struct QueueView: View {
             Image(systemName: symbol)
                 .font(.subheadline.weight(.semibold))
                 .frame(width: 34, height: 34)
+                .foregroundStyle(on ? Accent.onFill : .white)
         }
         .buttonStyle(.plain)
         .glassCircle(tint: on ? Color.accentColor.opacity(0.85) : nil)
