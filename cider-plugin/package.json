@@ -1,0 +1,21 @@
+{
+  "name": "cidrio-sid-link",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build && node scripts/package.mjs",
+    "test": "node test/run.mjs"
+  },
+  "dependencies": {
+    "@ciderapp/pluginkit": "https://codeload.github.com/ciderapp/PluginKit/tar.gz/e7bcba04aeb342470df740878857e4d1805cb48b",
+    "lodash": "^4.17.21",
+    "vue": "^3.5.35"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0"
+  },
+  "overrides": {
+    "@types/musickit": "https://codeload.github.com/ciderapp/musickit-types/tar.gz/ee13e00ce4241e61de0712b1b5a103467ddef69d"
+  }
+}

@@ -28,9 +28,9 @@ A native iPhone remote for [Cider](https://cider.sh). It finds Cider on your Wi-
 - **Lyrics like Apple Music.** Word-by-word highlighting, a lift on long held notes, dots through instrumental breaks, tap a line to jump to it, and a text size you can change in Settings.
 - **Fast.** Pages are saved on your phone and open instantly, then refresh behind the scenes. Every tab and the first albums are loaded as soon as you connect.
 - **Lock Screen and Home Screen.** The system's Now Playing card with its own controls and scrubber, and a Home Screen widget in small and medium sizes.
-- **Siri and Shortcuts.** Say "What's playing on Cidrio", "Play music on Cidrio", "Ask the DJ on Cidrio", or use play/pause, skip, queue, shuffle, favourite and volume. Siri asks what you want when a request needs it.
-- **Siri AI (iOS 27, Apple Intelligence).** "Play something chill on Cidrio" or "Play Blinding Lights on Cidrio".
-- **AI DJ.** Tap the sparkles button and ask for music; Cidrio finds the picks in Apple Music and plays or queues them. It is free on iPhones with Apple Intelligence. For Claude, ChatGPT or Gemini you add your own API key (billed by that service, apart from any chat subscription); it stays in the Keychain and only your request text is sent.
+- **Siri and Shortcuts.** Say "What's playing on Cidrio", "Play music on Cidrio", or use play/pause, skip, queue, shuffle, favourite and volume. Siri asks what you want when a request needs it.
+- **Siri AI (iOS 27, Apple Intelligence).** "Play Daft Punk on Cidrio" or "Play Blinding Lights on Cidrio".
+- **Sid (test).** Tap the speech bubbles button to chat with Sid running on your computer. Needs the [Cidrio Sid Link plugin](cider-plugin/README.md).
 - **Themes and app icons.** Cidrio, Christmas (limited time), Beach and 2099, with matching app icons plus Graphite and Sunset.
 - **Shortcuts.** Play/Pause, Next and Previous for Siri and the Shortcuts app.
 

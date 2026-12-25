@@ -97,10 +97,8 @@ struct MiniPlayer: View {
                         font: .system(size: 16, weight: .semibold),
                         hugs: true
                     )
-                    if AIPicks.shared.contains(player.nowPlaying) { DJBadge() }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(.smooth, value: AIPicks.shared.contains(player.nowPlaying))
                 MarqueeText(
                     text: player.nowPlaying?.artistName ?? "",
                     font: .system(size: 16)

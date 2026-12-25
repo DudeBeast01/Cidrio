@@ -414,29 +414,6 @@ final class ResponseCacheTests: XCTestCase {
     }
 }
 
-final class AITests: XCTestCase {
-    func testSongsAreReadFromFencedAnswers() {
-        let text = "Here you go:\n```json\n[{\"title\": \"Maneater\", \"artist\": \"Daryl Hall & John Oates\"}]\n```"
-        XCTAssertEqual(AIClient.songs(in: text), [SongIdea(title: "Maneater", artist: "Daryl Hall & John Oates")])
-        XCTAssertEqual(AIClient.songs(in: "Sorry, no."), [])
-    }
-
-    func testEachServiceAnswerShape() {
-        let claude = #"{"content":[{"type":"thinking","thinking":"x"},{"type":"text","text":"A"}]}"#
-        let openai = #"{"choices":[{"message":{"content":"B"}}]}"#
-        let gemini = #"{"candidates":[{"content":{"parts":[{"text":"C"}]}}]}"#
-        XCTAssertEqual(AIClient.text(in: Data(claude.utf8), from: .claude), "A")
-        XCTAssertEqual(AIClient.text(in: Data(openai.utf8), from: .openai), "B")
-        XCTAssertEqual(AIClient.text(in: Data(gemini.utf8), from: .gemini), "C")
-    }
-
-    func testMatcherNeedsTitleAndArtist() {
-        let song = AMResource(id: "1", type: "songs", attributes: nil)
-        XCTAssertNil(SongMatcher.best(for: SongIdea(title: "Beat It", artist: "Michael Jackson"), in: [song]))
-        XCTAssertEqual(SongMatcher.plain("Beat It (Remastered) "), "beatit")
-    }
-}
-
 final class CiderV2Tests: XCTestCase {
     func testNowPlayingCarriesThePosition() {
         let json = #"{"data":{"nowPlaying":{"name":"Song","artistName":"Artist"},"time":{"currentTime":45.5}}}"#

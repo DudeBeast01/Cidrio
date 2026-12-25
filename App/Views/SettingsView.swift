@@ -96,26 +96,14 @@ struct SettingsView: View {
                     Text("Crossfade, Automix, Dolby Atmos and the Smart Queue Optimizer on your computer. Needs Cider 4.1.")
                 }
 
-                Section {
-                    NavigationLink {
-                        AISettingsView()
-                    } label: {
-                        Label("AI DJ Keys", systemImage: "sparkles")
-                    }
-                } footer: {
-                    Text(DJSource.onDeviceAvailable
-                         ? "The AI DJ is free with Apple Intelligence. Keys are only needed for Claude, ChatGPT or Gemini."
-                         : "Let Claude, ChatGPT or Gemini choose songs, with your own API key.")
-                }
-
-                if #available(iOS 27.0, *), DJSource.onDeviceAvailable {
+                if #available(iOS 27.0, *) {
                     Section {
-                        Label("Play something chill on Cidrio", systemImage: "waveform")
+                        Label("Play Daft Punk on Cidrio", systemImage: "waveform")
                         Label("Play Blinding Lights on Cidrio", systemImage: "waveform")
                     } header: {
                         Text("Siri AI")
                     } footer: {
-                        Text("Ask Siri for a song, an artist or a mood.")
+                        Text("Ask Siri for a song or an artist.")
                     }
                 }
 

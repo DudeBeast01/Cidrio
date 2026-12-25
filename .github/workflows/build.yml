@@ -62,6 +62,21 @@ jobs:
           name: Cidrio-unsigned-ipa
           path: Cidrio-unsigned.ipa
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the Cider plugin
+        working-directory: cider-plugin
+        run: |
+          npm ci
+          npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cidrio-Sid-Link-plugin
+          path: cider-plugin/release
+
       - name: Attach the .ipa to the release
         if: github.event_name == 'release'
         env:
