@@ -1,8 +1,8 @@
-// End to end with a stand-in chat page: the real helper, the built plugin, and
-// requests shaped like the iPhone's. It does not prove anything about real Sid.
+// End to end with a stand-in Cider page: the built plugin, the real helper, and
+// faked AI and Cider APIs. It does not prove anything about real Cider.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 
@@ -13,97 +13,91 @@ try { ({ chromium } = require("playwright")); } catch {
   process.exit(0);
 }
 
-const page_ = `<!doctype html><body>
-<div id="panel"><div class="chat"><div class="list"><div class="msg">Hi, what should we do?</div></div></div>
-<textarea placeholder="Ask Sid"></textarea><button aria-label="Send"><span>Go</span></button></div>
-<script>
+const html = `<!doctype html><body><script>
   const config = {};
   window.CiderApp = { config: { getRef: () => config, saveConfig: async () => ({}) } };
-  window.menu = [];
-  // PluginKit reads a few other host objects as it loads; Cider provides them.
-  window.__PLUGINSYS__ = { ContextMenu: {}, Dialog: {}, Composables: {}, Components: { MainMenu: { addMenuItem: (i) => (menu.push(i), i), removeMenuItem() {} } } };
-  const box = document.querySelector("textarea");
-  let typed = "";
-  box.addEventListener("input", () => (typed = box.value));   // like a framework model
-  const say = () => {
-    if (!typed) return;
-    const add = (t) => document.querySelector(".list").insertAdjacentHTML("beforeend", '<div class="msg"></div>') ||
-      (document.querySelector(".list").lastElementChild.textContent = t);
-    add(typed); add("Done: " + typed);
-    typed = box.value = "";
-  };
-  document.querySelector("button").addEventListener("click", say);
-</script>
-<script type="module">import p from "/plugin.js"; p.setup(); window.ready = true;</script>`;
+  window.menu = []; window.buttons = [];
+  const store = { nowPlayingItem: null }; window.store = store;
+  window.__PLUGINSYS__ = { ContextMenu: {}, Dialog: {}, Composables: {}, Stores: { appleMusicStore: store },
+    Components: { MainMenu: { addMenuItem: (i) => (menu.push(i), i) }, CustomButtons: { addCustomButton: (b) => buttons.push(b) } } };
+</script><script type="module">import p from "/plugin.js"; p.setup(); window.ready = true;</script>`;
 
 const site = createServer((req, res) => {
   const js = req.url === "/plugin.js";
   res.writeHead(200, { "Content-Type": js ? "text/javascript" : "text/html" });
-  res.end(js ? readFileSync(new URL("../dist/plugin.js", import.meta.url)) : page_);
+  res.end(js ? readFileSync(new URL("../dist/plugin.js", import.meta.url)) : html);
 }).listen(0);
 
+const marksFile = new URL("../helper/marks.json", import.meta.url);
+rmSync(marksFile, { force: true });
 const helper = spawn(process.execPath, [new URL("../helper/cidrio-helper.mjs", import.meta.url).pathname], {
-  env: { ...process.env, CIDRIO_PORT: "10790", CIDRIO_CODE: "123456" }, stdio: "pipe",
+  env: { ...process.env, CIDRIO_CODE: "123456" }, stdio: "pipe",
 });
 await new Promise((r) => helper.stdout.once("data", r));
-
 const phone = async (path, body, code = "123456") => {
   const r = await fetch(`http://127.0.0.1:10790${path}`, {
-    method: body ? "POST" : "GET",
-    headers: { "X-Cidrio-Code": code },
-    body: body && JSON.stringify(body),
+    method: body ? "POST" : "GET", headers: { "X-Cidrio-Code": code }, body: body && JSON.stringify(body),
   });
   return { status: r.status, json: await r.json() };
-};
-const until = async (check) => {
-  for (let i = 0; i < 100; i++) {
-    const { json } = await phone("/app/state");
-    if (check(json)) return json;
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  throw new Error("timed out");
 };
 
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage();
   const errors = [];
+  const calls = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+  const answer = (route, status, json) => route.fulfill({ status, headers: cors, json });
+  await page.route("https://generativelanguage.googleapis.com/**", (route) =>
+    answer(route, 200, { candidates: [{ content: { parts: [{ text: '```json\n[{"title":"Maneater","artist":"Daryl Hall & John Oates"},{"title":"Nope","artist":"Nobody"}]\n```' }] } }] }));
+  await page.route("http://127.0.0.1:10767/**", (route) => {
+    const request = route.request();
+    if (request.method() === "OPTIONS") return answer(route, 204, {});
+    const path = new URL(request.url()).pathname.replace("/api/v2", "");
+    calls.push(path);
+    if (path === "/auth/request") return answer(route, 200, { data: { token: "t" } });
+    if (!request.headers().apptoken) return answer(route, 403, { error: { message: "no token" } });
+    const song = { id: "7", type: "songs", attributes: { name: "Maneater", artistName: "Daryl Hall & John Oates" } };
+    return answer(route, 200, { data: { results: { songs: { data: [song] } } } });
+  });
+
   await page.goto(`http://localhost:${site.address().port}/`);
   await page.waitForFunction(() => window.ready);
-
-  assert.equal((await phone("/app/state", null, "000000")).status, 401, "wrong code refused");
-  assert.equal((await phone("/app/send", { text: "too early" })).status, 503, "no plugin yet");
+  assert.equal(await page.evaluate(() => buttons.length), 1, "top bar button");
 
   await page.evaluate(() => menu[0].onClick());
+  await page.fill("[data-request]", "80s");
+  await page.fill("[data-key]", "k");
+  await page.locator("[data-key]").blur();
+  await page.click("summary");
   await page.fill("[data-code]", "123456");
-  await page.click("[data-save]");
-  await until((s) => s.plugin && s.sid === "untaught");
+  await page.click("[data-connect]");
+  await page.click("[data-make]");
+  await page.waitForSelector("[data-songs] li");
+  assert.equal(await page.locator("[data-songs] li").count(), 1, "only real matches");
+  await page.click("[data-play]");
+  await page.waitForFunction(() => document.querySelector("[data-message]").textContent === "Playing your mix.");
+  assert(calls.includes("/auth/request") && calls.includes("/playback/play-item"));
 
-  await page.click("[data-teach]");
-  await page.click("textarea");
-  await page.click("button[aria-label=Send] span");
-  await page.hover(".msg");
-  await page.keyboard.press("ArrowUp");
-  await page.click(".msg");
-  await until((s) => s.sid === "ready" && s.blocks.length === 1);
+  // Cider to iPhone.
+  const shared = (await phone("/marks")).json;
+  assert(shared.marks.includes("maneater|daryl hall & john oates"));
+  assert.equal(shared.plugin, true);
 
-  assert.equal((await phone("/app/send", { text: "add three like this" })).status, 200);
-  const done = await until((s) => s.blocks.length === 3);
-  assert.equal(done.blocks[2], "Done: add three like this");
-  assert.equal(done.note, "");
+  // iPhone to Cider: the notice follows what's playing.
+  await phone("/marks", { add: ["phone song|someone"] });
+  await page.evaluate(() => (store.nowPlayingItem = { attributes: { name: "Phone Song", artistName: "Someone" } }));
+  await page.waitForSelector("[data-cidrio-notice]", { state: "visible", timeout: 10_000 });
+  await phone("/marks", { remove: ["phone song|someone"] });
+  await page.waitForSelector("[data-cidrio-notice]", { state: "hidden", timeout: 10_000 });
 
-  await page.evaluate(() => (document.querySelector("#panel").style.display = "none"));
-  const closed = await until((s) => s.sid === "closed");
-  assert.equal(closed.blocks.length, 3, "conversation stays on the phone");
-  await phone("/app/send", { text: "hello" });
-  await until((s) => s.note.startsWith("Open Sid"));
-
+  assert.equal((await phone("/marks", null, "000000")).status, 401);
   assert.deepEqual(errors, []);
   console.log("All checks passed.");
 } finally {
   await browser.close();
   helper.kill();
   site.close();
+  rmSync(marksFile, { force: true });
 }

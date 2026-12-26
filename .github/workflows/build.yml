@@ -74,7 +74,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Cidrio-Sid-Link-plugin
+          name: Cidrio-DJ-plugin
           path: cider-plugin/release
 
       - name: Attach the .ipa to the release

@@ -1,6 +1,6 @@
 {
-  "name": "cidrio-sid-link",
-  "version": "0.1.0",
+  "name": "cidrio-dj",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {

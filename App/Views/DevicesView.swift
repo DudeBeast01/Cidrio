@@ -619,15 +619,15 @@ struct DevicesButton: View {
     }
 }
 
-/// Opens the chat with Sid on the computer.
-struct SidButton: View {
+/// Opens the AI DJ.
+struct AIButton: View {
     var body: some View {
         Button {
-            AppSheets.shared.open = .sid
+            AppSheets.shared.open = .dj
         } label: {
-            Image(systemName: "bubble.left.and.text.bubble.right")
+            Image(systemName: "sparkles")
         }
-        .accessibilityLabel("Sid")
+        .accessibilityLabel("AI DJ")
     }
 }
 
@@ -638,7 +638,7 @@ extension View {
             ToolbarItemGroup(placement: .topBarLeading) {
                 DevicesButton()
                 SettingsButton()
-                SidButton()
+                AIButton()
             }
         }
     }

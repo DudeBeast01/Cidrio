@@ -1,10 +1,10 @@
 export const plugin = {
-  identifier: "io.github.dudebeast01.cidrio-sid-link",
-  name: "Cidrio Sid Link",
-  description: "Talk to Sid from the Cidrio iPhone app.",
-  version: "0.1.0",
+  identifier: "io.github.dudebeast01.cidrio-dj",
+  name: "Cidrio DJ",
+  description: "Cidrio's AI DJ inside Cider.",
+  version: "0.2.0",
   author: "DudeBeast01",
   repo: "https://github.com/DudeBeast01/Cidrio",
-  ce_prefix: "cidrio-sid",
+  ce_prefix: "cidrio-dj",
   pluginKitVersion: "4",
 };

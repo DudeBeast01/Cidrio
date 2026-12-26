@@ -7,11 +7,13 @@ import CidrioKit
 enum RemoteError: Error, CustomLocalizedStringResourceConvertible {
     case noDevice
     case nothingFound
+    case noKey
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .noDevice: "Set up a computer in Cidrio first."
         case .nothingFound: "I couldn't find that in Apple Music."
+        case .noKey: "Add an AI key in Cidrio first."
         }
     }
 }
@@ -126,6 +128,35 @@ struct QueueMusicIntent: AppIntent {
     }
 }
 
+struct AskDJIntent: AppIntent {
+    static var title: LocalizedStringResource = "Ask the AI DJ"
+    static var description = IntentDescription("The AI DJ picks songs and Cidrio plays them.")
+
+    @Parameter(title: "Request", requestValueDialog: "What are you in the mood for?")
+    var request: String
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let client = try RemoteControl.client()
+        let source = DJSource.current
+        guard source.isReady else { throw RemoteError.noKey }
+
+        // A short list, so Siri isn't kept waiting too long.
+        let songs = try await DJ.songs(for: request, count: 8, from: source, client: client)
+        guard let first = songs.first else { throw RemoteError.nothingFound }
+        await AIPicks.shared.mark(songs)
+
+        if let href = first.href, !href.isEmpty {
+            try await client.playItem(href: href)
+        } else {
+            try await client.playItem(type: first.type ?? "songs", id: first.id)
+        }
+        for song in songs.dropFirst() {
+            try await client.playLater(type: song.type ?? "songs", id: song.id)
+        }
+        return .result(dialog: "Playing \(songs.count) songs from \(source.title).")
+    }
+}
+
 // MARK: - Settings
 
 struct ShuffleIntent: AppIntent {
@@ -195,6 +226,12 @@ struct CidrioShortcuts: AppShortcutsProvider {
             phrases: ["Add to the queue with \(.applicationName)"],
             shortTitle: "Add to Queue",
             systemImageName: "text.append"
+        )
+        AppShortcut(
+            intent: AskDJIntent(),
+            phrases: ["Ask the DJ on \(.applicationName)"],
+            shortTitle: "AI DJ",
+            systemImageName: "sparkles"
         )
         AppShortcut(
             intent: ShuffleIntent(),

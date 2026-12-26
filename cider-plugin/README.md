@@ -1,39 +1,35 @@
-# Cidrio Sid Link (test)
+# Cidrio DJ (test)
 
-Talk to Sid, Cider's assistant, from the Cidrio iPhone app. Sid keeps running
-on your computer. This is experimental: Cider gives plugins no official way to
-reach Sid, so the plugin works his window like a person would, and a Cider
-update can break it.
+Cidrio's AI DJ inside Cider 4.1 or later, with its sparkle marks shared with the
+iPhone app.
 
-## What's in the download
+## Install
 
-- `plugin/`: the Cider plugin (`plugin.js` and `plugin.yml`).
-- `helper/`: a small program that lets your phone reach the plugin.
+1. In Cider open Settings, Extensions, then Open AppData folder. Make
+   `plugins/io.github.dudebeast01.cidrio-dj/` and copy `plugin.js` and
+   `plugin.yml` from the download's `plugin/` folder into it.
+2. Refresh extensions and enable **Cidrio DJ**. Remove the old Cidrio Sid Link
+   folder if you have it.
+3. Press the ✨ button in Cider's top bar (or **Cidrio DJ** in the main menu),
+   choose Claude, ChatGPT or Gemini, and enter your own API key. Gemini has a
+   free tier. The first mix makes Cider ask you to allow Cidrio DJ.
 
-## Set up (on the computer with Cider)
+## Share marks with the iPhone (optional)
 
-1. Install [Node.js](https://nodejs.org) if you don't have it.
-2. In Cider, open Settings, Extensions, Plugins, then More, Open AppData folder.
-   Make `plugins/io.github.dudebeast01.cidrio-sid-link/` and copy the two files
-   from `plugin/` into it. Refresh the plugin list and enable **Cidrio Sid Link**.
-3. Double-click `helper/Start helper.cmd` (Mac or Linux: `node helper/cidrio-helper.mjs`).
-   It shows a six-digit code. If Windows asks about the firewall, allow private networks.
-4. In Cider's main menu open **Cidrio Sid Link**, type the code and press Save code.
-5. Open Sid, send him one message, then press **Teach Sid** and click his text
-   box, his send button and his conversation.
-6. On your iPhone open Cidrio, tap the Sid button (top left) and type the code.
+1. Install [Node.js](https://nodejs.org), then run `helper/Start helper.cmd` and
+   leave it open. It shows a six-digit code.
+2. Enter the code in Cidrio DJ under "Share marks with your iPhone".
+3. Enter it on the iPhone in Cidrio, Settings, "AI DJ in Cider".
 
-Sid's window has to stay open on the computer while you use it from your phone.
+## Good to know
 
-## If it doesn't work
-
-Press **Copy report** in the plugin window and send the result. It lists layout
-names only, not your chats.
-
-## Privacy
-
-Messages go over your own Wi-Fi without encryption. The helper only answers
-devices on the local network that know the code. Close it when you're done.
+- Both sides show a mark on the song that is playing. The iPhone also marks
+  songs in its queue; Cider's own queue is not marked.
+- API keys made in Cider stay in Cider's plugin settings, unencrypted. Keys on
+  the iPhone stay in the iPhone's Keychain. They are not shared.
+- Apple's on-device model is only available on the iPhone.
+- Marks cross your Wi-Fi unencrypted. The helper only answers the local network
+  and needs the code.
 
 ## Build
 

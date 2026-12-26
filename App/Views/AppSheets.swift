@@ -10,7 +10,7 @@ final class AppSheets {
     static let shared = AppSheets()
 
     enum Sheet: String, Identifiable {
-        case devices, settings, sid
+        case devices, settings, dj
         var id: String { rawValue }
     }
 
@@ -27,7 +27,7 @@ struct AppSheetHost: ViewModifier {
                 switch sheet {
                 case .devices: DevicesView()
                 case .settings: SettingsView()
-                case .sid: SidView()
+                case .dj: AIView()
                 }
             }
         }

@@ -147,7 +147,8 @@ struct SiriSongQuery: EntityQuery {
 
 @available(iOS 27.0, *)
 extension SiriSongQuery: IntentValueQuery {
-    /// A named song or artist is searched for, and so is anything vaguer.
+    /// A named song or artist is searched for. Anything vaguer, such as a
+    /// mood, goes to the DJ.
     func values(for audioSearch: AudioSearch) async throws -> [SiriSong] {
         let client = try RemoteControl.client()
         var words = ""
@@ -169,9 +170,15 @@ extension SiriSongQuery: IntentValueQuery {
             if named { songs = Array(found.prefix(8)) }
         }
 
+        if !songs.isEmpty { await AIPicks.shared.unmark(songs) }
         if songs.isEmpty {
-            let request = words.isEmpty ? "Popular songs" : words
-            songs = Array(try await music.search(request).songs.prefix(8))
+            let request = words.isEmpty ? "A good mix of popular songs for right now" : words
+            let source = DJSource.current
+            if source.isReady {
+                songs = try await DJ.songs(for: request, count: 8, from: source, client: client)
+                await AIPicks.shared.mark(songs)
+            }
+            if songs.isEmpty { songs = Array(try await music.search(request).songs.prefix(8)) }
         }
 
         guard let first = songs.first else { return [] }

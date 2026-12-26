@@ -125,8 +125,10 @@ struct NowPlayingView: View {
                     font: .system(size: size, weight: .semibold),
                     hugs: true
                 )
+                if AIPicks.shared.contains(player.nowPlaying) { DJBadge(showsName: true) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(.smooth, value: AIPicks.shared.contains(player.nowPlaying))
             MarqueeText(
                 text: player.nowPlaying?.artistName ?? "Play something in Cider",
                 font: .system(size: size)
@@ -520,6 +522,7 @@ struct QueueView: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     Text(item.title).lineLimit(1)
+                    if AIPicks.shared.contains(item) { DJBadge() }
                 }
                 Text(item.attributes?.artistName ?? "")
                     .font(.subheadline)

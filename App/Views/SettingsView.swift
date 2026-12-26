@@ -96,14 +96,28 @@ struct SettingsView: View {
                     Text("Crossfade, Automix, Dolby Atmos and the Smart Queue Optimizer on your computer. Needs Cider 4.1.")
                 }
 
-                if #available(iOS 27.0, *) {
+                Section {
+                    NavigationLink {
+                        AISettingsView()
+                    } label: {
+                        Label("AI DJ Keys", systemImage: "sparkles")
+                    }
+                } footer: {
+                    Text(DJSource.onDeviceAvailable
+                         ? "The AI DJ is free with Apple Intelligence. Keys are only needed for Claude, ChatGPT or Gemini."
+                         : "Let Claude, ChatGPT or Gemini choose songs, with your own API key.")
+                }
+
+                CiderSyncSection()
+
+                if #available(iOS 27.0, *), DJSource.onDeviceAvailable {
                     Section {
-                        Label("Play Daft Punk on Cidrio", systemImage: "waveform")
+                        Label("Play something chill on Cidrio", systemImage: "waveform")
                         Label("Play Blinding Lights on Cidrio", systemImage: "waveform")
                     } header: {
                         Text("Siri AI")
                     } footer: {
-                        Text("Ask Siri for a song or an artist.")
+                        Text("Ask Siri for a song, an artist or a mood.")
                     }
                 }
 
@@ -275,5 +289,31 @@ struct SettingsButton: View {
             Image(systemName: "gearshape")
         }
         .accessibilityLabel("Settings")
+    }
+}
+
+/// Shares the AI DJ's marks with the Cidrio DJ plugin in Cider.
+struct CiderSyncSection: View {
+    @Bindable private var picks = AIPicks.shared
+
+    var body: some View {
+        Section {
+            TextField("Six-digit code", text: $picks.syncCode)
+                .keyboardType(.numberPad)
+        } header: {
+            Text("AI DJ in Cider")
+        } footer: {
+            Text(message)
+        }
+    }
+
+    private var message: String {
+        switch picks.syncState {
+        case .off: "Enter the code from the Cidrio helper to share AI DJ marks with Cider."
+        case .unreachable: "Can't reach the helper on your computer. Is it running?"
+        case .wrongCode: "That code didn't work."
+        case .noPlugin: "The helper is running. Now enter the code in Cidrio DJ, inside Cider."
+        case .connected: "Connected to Cider."
+        }
     }
 }

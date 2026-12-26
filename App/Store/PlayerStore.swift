@@ -584,7 +584,8 @@ final class PlayerStore {
         run { try await $0.addToLibrary() }
     }
 
-    func play(_ resource: AMResource) {
+    func play(_ resource: AMResource, fromDJ: Bool = false) {
+        note([resource], fromDJ: fromDJ)
         run { client in
             if let href = resource.href, !href.isEmpty {
                 try await client.playItem(href: href)
@@ -603,11 +604,17 @@ final class PlayerStore {
     /// Plays a list of songs from the first one, lining up the next ones behind
     /// it. Cider takes one song per request, so this stops at `limit` songs
     /// rather than queueing a whole library.
-    func playList(_ items: [AMResource], shuffled: Bool, limit: Int = 50) {
+    /// Marks songs as the DJ's, or clears the mark when you chose them.
+    private func note(_ songs: [AMResource], fromDJ: Bool) {
+        if fromDJ { AIPicks.shared.mark(songs) } else { AIPicks.shared.unmark(songs) }
+    }
+
+    func playList(_ items: [AMResource], shuffled: Bool, limit: Int = 50, fromDJ: Bool = false) {
         var songs = items.filter { $0.kind == .song }
         guard !songs.isEmpty else { return }
         if shuffled { songs.shuffle() }
         let batch = Array(songs.prefix(limit))
+        note(batch, fromDJ: fromDJ)
         AppSettings.shared.tap()
         run { client in
             let first = batch[0]
@@ -629,7 +636,8 @@ final class PlayerStore {
     }
 
     /// Adds several songs to the end of the queue, in order.
-    func queueSongs(_ songs: [AMResource]) {
+    func queueSongs(_ songs: [AMResource], fromDJ: Bool = false) {
+        note(songs, fromDJ: fromDJ)
         showToast("Added \(songs.count) Songs to Queue")
         run { client in
             for song in songs {

@@ -1,4 +1,4 @@
-// Cidrio helper: passes messages between your iPhone and the Cider plugin.
+// Cidrio helper: shares the AI DJ's marks between your iPhone and Cider.
 // Runs on the computer with Cider. No packages needed, only Node.js 18+.
 import { randomInt, timingSafeEqual } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -20,20 +20,14 @@ function loadCode() {
 }
 const code = process.env.CIDRIO_CODE ?? loadCode();
 
-let inbox = [];           // messages waiting to be typed into Sid
-let state = { sid: "closed", note: "", blocks: [] };
-let revision = 1;
+const marksFile = fileURLToPath(new URL("./marks.json", import.meta.url));
+let marks = [];           // songs the AI DJ picked, shared by phone and Cider
+try { marks = JSON.parse(readFileSync(marksFile, "utf8")).filter((m) => typeof m === "string"); } catch {}
+let revision = Date.now(); // new on every start, so both sides read the list again
 let pluginSeen = 0;
 let failures = [];        // times of wrong codes, to stop guessing
-const waiting = { inbox: new Set(), state: new Set() };
 
-const wake = (kind) => { for (const done of [...waiting[kind]]) done(); };
-const wait = (kind, response, ms) => new Promise((resolve) => {
-  const done = () => { clearTimeout(timer); waiting[kind].delete(done); resolve(); };
-  const timer = setTimeout(done, ms);
-  waiting[kind].add(done);
-  response.on("close", done);
-});
+const strings = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === "string" && v.length < 400) : []);
 
 // Only the local network: home Wi-Fi ranges and this computer itself.
 const isLocal = (address = "") =>
@@ -73,7 +67,7 @@ async function handle(request, response) {
     response.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Allow-Methods": "GET, POST",
-      "Access-Control-Allow-Headers": "Content-Type, X-Cidrio-Code",
+      "Access-Control-Allow-Headers": "Content-Type, X-Cidrio-Code, X-Cidrio-From",
       "Access-Control-Allow-Private-Network": "true",
     });
     return response.end();
@@ -82,46 +76,22 @@ async function handle(request, response) {
 
   const url = new URL(request.url, "http://helper");
   const route = `${request.method} ${url.pathname}`;
-  if (url.pathname.startsWith("/plugin/") && !isThisComputer(address)) return reply(response, 403, {});
+  // The plugin is the one caller on this computer that says who it is.
+  if (request.headers["x-cidrio-from"] === "plugin" && isThisComputer(address)) pluginSeen = Date.now();
+  const plugin = Date.now() - pluginSeen < 15_000;
 
-  if (route === "POST /app/send") {
-    const text = String((await body(request)).text ?? "").trim().slice(0, 2000);
-    if (!text) return reply(response, 400, {});
-    if (Date.now() - pluginSeen > 15_000) return reply(response, 503, {});
-    inbox = [...inbox, { text, at: Date.now() }].slice(-10);
-    wake("inbox");
-    return reply(response, 200, {});
+  if (route === "GET /marks") {
+    const changed = Number(url.searchParams.get("since")) !== revision;
+    return reply(response, 200, { revision, plugin, ...(changed && { marks }) });
   }
 
-  if (route === "GET /app/state") {
-    if (Number(url.searchParams.get("since")) === revision) await wait("state", response, 8_000);
-    return reply(response, 200, { revision, plugin: Date.now() - pluginSeen < 15_000, ...state });
-  }
-
-  if (route === "GET /plugin/inbox") {
-    if (!inbox.length) await wait("inbox", response, 25_000);
-    if (response.destroyed) return;
-    // Anything older than a minute is dropped, so it isn't typed out of the blue.
-    const messages = inbox.filter((m) => Date.now() - m.at < 60_000).map((m) => m.text);
-    inbox = [];
-    return reply(response, 200, { messages });
-  }
-
-  if (route === "POST /plugin/state") {
-    const next = await body(request);
-    const cameBack = Date.now() - pluginSeen >= 15_000;
-    pluginSeen = Date.now();
-    const value = {
-      sid: String(next.sid),
-      note: String(next.note ?? ""),
-      // Keep the last conversation on screen while Sid is closed.
-      blocks: Array.isArray(next.blocks) ? next.blocks.map(String) : state.blocks,
-    };
-    if (cameBack || JSON.stringify(value) !== JSON.stringify(state)) {
-      state = value;
-      revision++;
-      wake("state");
-    }
+  if (route === "POST /marks") {
+    const change = await body(request);
+    const add = new Set(strings(change.add));
+    const remove = new Set(strings(change.remove));
+    marks = [...marks.filter((m) => !add.has(m) && !remove.has(m)), ...add].slice(-600);
+    revision++;
+    try { writeFileSync(marksFile, JSON.stringify(marks)); } catch {}
     return reply(response, 200, {});
   }
   return reply(response, 404, {});
