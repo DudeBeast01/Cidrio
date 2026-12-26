@@ -25,6 +25,8 @@ let marks = [];           // songs the AI DJ picked, shared by phone and Cider
 try { marks = JSON.parse(readFileSync(marksFile, "utf8")).filter((m) => typeof m === "string"); } catch {}
 let revision = Date.now(); // new on every start, so both sides read the list again
 let pluginSeen = 0;
+let phoneSeen = 0;        // when an iPhone that can run Apple's model last checked in
+let job = null;           // one request from Cider waiting for that iPhone
 let failures = [];        // times of wrong codes, to stop guessing
 
 const strings = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === "string" && v.length < 400) : []);
@@ -79,10 +81,18 @@ async function handle(request, response) {
   // The plugin is the one caller on this computer that says who it is.
   if (request.headers["x-cidrio-from"] === "plugin" && isThisComputer(address)) pluginSeen = Date.now();
   const plugin = Date.now() - pluginSeen < 15_000;
+  if (url.searchParams.get("apple") === "1") phoneSeen = Date.now();
+  const phone = Date.now() - phoneSeen < 15_000;
 
   if (route === "GET /marks") {
     const changed = Number(url.searchParams.get("since")) !== revision;
-    return reply(response, 200, { revision, plugin, ...(changed && { marks }) });
+    // Hand a waiting request to the iPhone, once.
+    let ask;
+    if (job && !job.taken && url.searchParams.get("apple") === "1") {
+      job.taken = true;
+      ask = { id: job.id, request: job.request, count: job.count };
+    }
+    return reply(response, 200, { revision, plugin, phone, ...(changed && { marks }), ...(ask && { job: ask }) });
   }
 
   if (route === "POST /marks") {
@@ -92,6 +102,37 @@ async function handle(request, response) {
     marks = [...marks.filter((m) => !add.has(m) && !remove.has(m)), ...add].slice(-600);
     revision++;
     try { writeFileSync(marksFile, JSON.stringify(marks)); } catch {}
+    return reply(response, 200, {});
+  }
+  // Cider asks for songs; the answer comes back when the iPhone has them.
+  if (route === "POST /ask" && isThisComputer(address)) {
+    if (!phone) return reply(response, 503, { error: "Open Cidrio on your iPhone, with Apple Intelligence on." });
+    if (job) return reply(response, 409, { error: "Your iPhone is still working on the last request." });
+    const asked = await body(request);
+    const answer = await new Promise((resolve) => {
+      const timer = setTimeout(() => resolve({ error: "Your iPhone didn't answer. Keep Cidrio open and try again." }), 90_000);
+      job = {
+        id: randomInt(1_000_000_000),
+        request: String(asked.request ?? "").slice(0, 1000),
+        count: Math.min(30, Math.max(1, Number(asked.count) || 15)),
+        taken: false,
+        done: (value) => { clearTimeout(timer); resolve(value); },
+      };
+    });
+    job = null;
+    return reply(response, answer.error ? 502 : 200, answer);
+  }
+
+  if (route === "POST /answer") {
+    const result = await body(request);
+    if (job && result.id === job.id) {
+      job.done({
+        songs: (Array.isArray(result.songs) ? result.songs : []).slice(0, 30)
+          .map((s) => ({ title: String(s.title), artist: String(s.artist) })),
+        searches: strings(result.searches).slice(0, 3),
+        ...(result.error && { error: String(result.error).slice(0, 300) }),
+      });
+    }
     return reply(response, 200, {});
   }
   return reply(response, 404, {});

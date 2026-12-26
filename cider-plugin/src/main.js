@@ -58,7 +58,7 @@ function setup() {
       </div>
       <input data-key type="password" placeholder="API key" style="${FIELD}">
       <input data-model style="${FIELD};margin-top:8px">
-      <p style="margin:6px 0 10px;opacity:.6;font-size:12px">Your key is saved in Cider's plugin settings on this computer.</p>
+      <p data-note style="margin:6px 0 10px;opacity:.6;font-size:12px">Your key is saved in Cider's plugin settings on this computer.</p>
       <button data-make style="${BUTTON}">Make My Mix</button>
       <p data-message style="opacity:.85"></p>
       <ol data-songs style="padding-left:20px;margin:0 0 10px"></ol>
@@ -67,7 +67,7 @@ function setup() {
         <button data-queue style="${BUTTON}">Add to Queue</button>
       </div>
       <details>
-        <summary style="cursor:pointer">Share marks with your iPhone</summary>
+        <summary style="cursor:pointer">Share with your iPhone</summary>
         <p style="opacity:.7">Run the Cidrio helper, then enter its code here and in Cidrio's Settings.</p>
         <div style="display:flex;gap:8px"><input data-code maxlength="6" inputmode="numeric" placeholder="Six-digit code" style="${FIELD}"><button data-connect style="${BUTTON}">Save</button></div>
         <p data-sync style="opacity:.85"></p>
@@ -80,6 +80,8 @@ function setup() {
       $("key").value = s.keys[s.provider] ?? "";
       $("model").value = s.models[s.provider] ?? "";
       $("model").placeholder = `Model (${PROVIDERS[s.provider].model})`;
+      // Apple's model runs on the iPhone, so there is no key to enter.
+      for (const name of ["key", "model", "note"]) $(name).style.display = s.provider === "apple" ? "none" : "";
     };
     const showMix = () => {
       $("songs").replaceChildren(...mix.map((song) => {
@@ -113,16 +115,26 @@ function setup() {
     $("make").onclick = async () => {
       const key = s.keys[s.provider];
       if (!request.trim()) return say("Say what you want to hear first.");
-      if (!key) return say("Enter your API key first.");
+      const apple = s.provider === "apple";
+      if (!apple && !key) return say("Enter your API key first.");
       $("make").disabled = true;
       try {
         say(`Asking ${PROVIDERS[s.provider].title}…`);
-        const ideas = await askAI({ provider: s.provider, key, model: s.models[s.provider], request, count: s.count });
+        const answer = apple
+          ? await marks.askPhone(request, s.count)
+          : { songs: await askAI({ provider: s.provider, key, model: s.models[s.provider], request, count: s.count }) };
+        const ideas = answer.songs;
         say("Finding the songs… (if Cider asks, allow Cidrio DJ)");
         const found = [];
         for (const idea of ideas) {
           const song = best(idea, await cider.search(`${idea.title} ${idea.artist}`));
           if (song && !found.some((f) => f.id === song.id)) found.push(song);
+        }
+        // Apple's small model can name songs that don't exist, so fill the gap by search.
+        for (const term of answer.searches ?? []) {
+          if (found.length >= s.count) break;
+          const extra = (await cider.search(term)).filter((x) => !found.some((f) => f.id === x.id));
+          found.push(...extra.slice(0, Math.min(5, s.count - found.length)));
         }
         mix = found;
         say(found.length ? `${found.length} songs` : "None of those songs were in Apple Music.");

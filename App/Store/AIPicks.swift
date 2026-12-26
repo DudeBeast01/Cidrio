@@ -78,6 +78,37 @@ final class AIPicks {
         var revision: Int
         var plugin: Bool
         var marks: [String]?
+        var job: Job?
+    }
+
+    /// Songs Cider's DJ wants Apple's model on this iPhone to pick.
+    private struct Job: Decodable {
+        var id: Int
+        var request: String
+        var count: Int
+    }
+
+    private struct Answer: Encodable {
+        struct Song: Encodable { var title: String; var artist: String }
+        var id: Int
+        var songs: [Song]
+        var searches: [String]
+        var error: String?
+    }
+
+    private func answer(_ job: Job) async {
+        var answer = Answer(id: job.id, songs: [], searches: [])
+        do {
+            let ideas = try await DJ.ideas(for: job.request, count: job.count, from: .apple)
+            answer.songs = ideas.songs.map { .init(title: $0.title, artist: $0.artist) }
+            answer.searches = ideas.searches
+        } catch {
+            answer.error = error.localizedDescription
+        }
+        guard var post = request("/answer") else { return }
+        post.httpMethod = "POST"
+        post.httpBody = try? JSONEncoder().encode(answer)
+        _ = try? await URLSession.shared.data(for: post)
     }
 
     private func send(add: [String], remove: [String]) {
@@ -111,11 +142,14 @@ final class AIPicks {
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else { syncState = .wrongCode; return }
                 if !waiting.isEmpty { waiting.removeFirst() }
             }
-            guard let fetch = request("/marks?since=\(revision)") else { return }
+            let apple = DJSource.onDeviceAvailable ? 1 : 0
+            guard let fetch = request("/marks?since=\(revision)&apple=\(apple)") else { return }
             let (data, response) = try await URLSession.shared.data(for: fetch)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else { syncState = .wrongCode; return }
             let shared = try JSONDecoder().decode(Shared.self, from: data)
             syncState = shared.plugin ? .connected : .noPlugin
+            // Answered on the side, so marks keep syncing meanwhile.
+            if let job = shared.job { Task { await answer(job) } }
             // Only take the list when nothing newer is still waiting to be sent.
             if let marks = shared.marks, waiting.isEmpty {
                 revision = shared.revision

@@ -2,6 +2,7 @@
 // Same prompt and matching rules as the iPhone app.
 
 export const PROVIDERS = {
+  apple: { title: "Apple AI (on your iPhone)", model: "" },
   claude: { title: "Claude", model: "claude-haiku-5-5" },
   openai: { title: "ChatGPT", model: "gpt-6-luna" },
   gemini: { title: "Gemini", model: "gemini-3.8-flash" },

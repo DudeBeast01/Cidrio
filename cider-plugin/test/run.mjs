@@ -85,6 +85,19 @@ try {
   assert(shared.marks.includes("maneater|daryl hall & john oates"));
   assert.equal(shared.plugin, true);
 
+  // Cider asks the iPhone's model. This stands in for the app.
+  await phone("/marks?apple=1");
+  const app = setInterval(async () => {
+    const { json } = await phone("/marks?apple=1");
+    if (json.job) await phone("/answer", { id: json.job.id, songs: [{ title: "Maneater", artist: "Daryl Hall & John Oates" }], searches: [] });
+  }, 500);
+  await page.selectOption("[data-provider]", "apple");
+  assert.equal(await page.isVisible("[data-key]"), false);
+  await page.evaluate(() => (document.querySelector("[data-message]").textContent = ""));
+  await page.click("[data-make]");
+  await page.waitForFunction(() => document.querySelector("[data-message]").textContent === "1 songs", null, { timeout: 20_000 });
+  clearInterval(app);
+
   // iPhone to Cider: the notice follows what's playing.
   await phone("/marks", { add: ["phone song|someone"] });
   await page.evaluate(() => (store.nowPlayingItem = { attributes: { name: "Phone Song", artistName: "Someone" } }));

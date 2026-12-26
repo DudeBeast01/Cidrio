@@ -27,7 +27,8 @@ iPhone app.
   songs in its queue; Cider's own queue is not marked.
 - API keys made in Cider stay in Cider's plugin settings, unencrypted. Keys on
   the iPhone stay in the iPhone's Keychain. They are not shared.
-- Apple's on-device model is only available on the iPhone.
+- **Apple AI (on your iPhone)** needs no key. It needs the helper, an iPhone
+  with Apple Intelligence, and Cidrio open on the screen while it picks.
 - Marks cross your Wi-Fi unencrypted. The helper only answers the local network
   and needs the code.
 

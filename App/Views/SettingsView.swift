@@ -309,7 +309,7 @@ struct CiderSyncSection: View {
 
     private var message: String {
         switch picks.syncState {
-        case .off: "Enter the code from the Cidrio helper to share AI DJ marks with Cider."
+        case .off: "Enter the code from the Cidrio helper to share AI DJ marks with Cider, and to let Cider use Apple's AI on this iPhone."
         case .unreachable: "Can't reach the helper on your computer. Is it running?"
         case .wrongCode: "That code didn't work."
         case .noPlugin: "The helper is running. Now enter the code in Cidrio DJ, inside Cider."

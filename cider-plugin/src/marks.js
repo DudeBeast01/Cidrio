@@ -7,6 +7,7 @@ export function createMarks({ settings, save, changed }) {
   let timer;
   let busy = false;
   let status = "off";
+  let phone = false;
 
   const call = async (path, body) => {
     const { code, port } = settings();
@@ -40,6 +41,7 @@ export function createMarks({ settings, save, changed }) {
         revision = shared.revision;
         await keep(shared.marks);
       }
+      phone = !!shared.phone;
       status = "connected";
     } catch (error) {
       // The exact reason, so a blocked connection can be told from a closed helper.
@@ -51,6 +53,21 @@ export function createMarks({ settings, save, changed }) {
 
   return {
     get status() { return status; },
+    get phone() { return phone; },
+    /** Asks the iPhone's on-device model for songs. */
+    async askPhone(request, count) {
+      const { code, port } = settings();
+      if (!code) throw new Error("Enter the helper's code under Share with your iPhone first.");
+      const response = await fetch(`http://127.0.0.1:${port}/ask`, {
+        method: "POST",
+        headers: { "X-Cidrio-Code": code, "X-Cidrio-From": "plugin", "Content-Type": "application/json" },
+        body: JSON.stringify({ request, count }),
+        signal: AbortSignal.timeout(100_000),
+      }).catch(() => { throw new Error("Can't reach the helper. Is it running?"); });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error ?? "The helper refused the code.");
+      return json;
+    },
     has: (keys) => keys.some((k) => list.has(k)),
     async add(keys) {
       await keep([...[...list].filter((k) => !keys.includes(k)), ...keys]);
